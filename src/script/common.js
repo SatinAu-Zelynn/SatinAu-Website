@@ -1638,11 +1638,15 @@ window.initMobileMoreMenu = function() {
       link.addEventListener('touchend', () => { setTimeout(() => isNavLinkTouched = false, 100); });
     });
     
+    const isMobileViewport = () => window.matchMedia('(max-width: 767px)').matches;
+
     // 手势开始
     bottomNav.addEventListener('touchstart', function(e) {
+      if (!isMobileViewport()) return;
       if (e.touches.length !== 1) return;
+      // 放行桌面端下拉菜单与移动端 AI 输入触发器，避免拦截内部触屏滚动
+      if (e.target.closest('.notify-dropdown, .more-dropdown, .mobile-ai-input-trigger')) return;
       // 菜单未展开时，释放按钮原生交互
-      if (e.target.closest('.mobile-ai-input-trigger')) return;
       if (!isMenuOpen && (e.target.closest('.dropdown-item') || e.target.closest('button'))) return;
 
       startX = e.touches[0].clientX;
@@ -1661,7 +1665,7 @@ window.initMobileMoreMenu = function() {
     
     // 手指滑动 (实时反馈：纵向抽拉展开/收起 + 展开后横向双页平移)
     bottomNav.addEventListener('touchmove', function(e) {
-      if (!isDragging || e.touches.length !== 1) return;
+      if (!isDragging || !isMobileViewport() || e.touches.length !== 1) return;
       
       currentX = e.touches[0].clientX;
       currentY = e.touches[0].clientY;

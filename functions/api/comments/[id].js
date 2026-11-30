@@ -12,7 +12,7 @@ export async function onRequestDelete(context) {
   const cors = buildCorsHeaders(request);
   const commentId = params.id;
 
-  const user = verifyToken(request);
+  const user = await verifyToken(request, env, context);
   if (!user) return error(cors, "Unauthorized", 401);
 
   // 1. 检查评论是否存在以及是否属于该用户

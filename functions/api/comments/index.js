@@ -78,7 +78,7 @@ export async function onRequestGet(context) {
   if (!pageId) return error(cors, "Missing page_id");
 
   try {
-    const user = verifyToken(request);
+    const user = await verifyToken(request, env, context);
     const cacheKey = `comments:public:${pageId}`;
     let finalComments = [];
     let cacheStatus = "PUBLIC_KV";
@@ -162,7 +162,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const cors = buildCorsHeaders(request);
 
-  const user = verifyToken(request);
+  const user = await verifyToken(request, env, context);
   if (!user) return error(cors, "Unauthorized", 401);
 
   const { page_id, content, parent_id } = await request.json();
