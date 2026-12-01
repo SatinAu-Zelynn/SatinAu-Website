@@ -1,4 +1,10 @@
-import { buildCorsHeaders, json, error, verifyToken } from "../../_utils/db-auth.js";
+import {
+  buildCorsHeaders,
+  json,
+  error,
+  verifyToken,
+  fetchPublicUsers,
+} from "../../_utils/db-auth.js";
 
 async function safeKvGet(env, key) {
   try {
@@ -26,6 +32,26 @@ async function safeKvDelete(env, key) {
   } catch (err) {
     console.warn("KV delete failed:", key, err);
   }
+}
+
+async function attachCommentAuthors(env, comments) {
+  if (!Array.isArray(comments) || comments.length === 0) return [];
+  const userIds = Array.from(
+    new Set(
+      comments
+        .map((c) => Number(c.user_id))
+        .filter((id) => Number.isInteger(id) && id > 0)
+    )
+  );
+  const profiles = await fetchPublicUsers(env, userIds);
+  return comments.map((c) => {
+    const profile = profiles[c.user_id] || profiles[String(c.user_id)];
+    return {
+      ...c,
+      nickname: profile?.nickname ?? c.nickname ?? null,
+      avatar: profile?.avatar ?? c.avatar ?? null,
+    };
+  });
 }
 
 async function moderateCommentViaAIEngine(env, commentId, content, pageId) {
@@ -87,22 +113,16 @@ export async function onRequestGet(context) {
       // 轮询/强刷模式只直查 D1，不写 KV，避免触发 1 write/sec 限流与竞态覆盖
       const results = user
         ? await env.DB.prepare(`
-            SELECT
-              c.id, c.page_id, c.content, c.parent_id, c.created_at, c.user_id, c.status,
-              u.nickname, u.avatar
-            FROM comments c
-            LEFT JOIN users u ON c.user_id = u.id
-            WHERE c.page_id = ? AND (c.status = 'approved' OR c.user_id = ?)
-            ORDER BY c.created_at DESC
+            SELECT id, page_id, content, parent_id, created_at, user_id, status
+            FROM comments
+            WHERE page_id = ? AND (status = 'approved' OR user_id = ?)
+            ORDER BY created_at DESC
           `).bind(pageId, user.id).all()
         : await env.DB.prepare(`
-            SELECT
-              c.id, c.page_id, c.content, c.parent_id, c.created_at, c.user_id, c.status,
-              u.nickname, u.avatar
-            FROM comments c
-            LEFT JOIN users u ON c.user_id = u.id
-            WHERE c.page_id = ? AND c.status = 'approved'
-            ORDER BY c.created_at DESC
+            SELECT id, page_id, content, parent_id, created_at, user_id, status
+            FROM comments
+            WHERE page_id = ? AND status = 'approved'
+            ORDER BY created_at DESC
           `).bind(pageId).all();
 
       finalComments = results.results || [];
@@ -111,13 +131,10 @@ export async function onRequestGet(context) {
       let publicComments = await safeKvGet(env, cacheKey);
       if (!Array.isArray(publicComments)) {
         const results = await env.DB.prepare(`
-          SELECT
-            c.id, c.page_id, c.content, c.parent_id, c.created_at, c.user_id, c.status,
-            u.nickname, u.avatar
-          FROM comments c
-          LEFT JOIN users u ON c.user_id = u.id
-          WHERE c.page_id = ? AND c.status = 'approved'
-          ORDER BY c.created_at DESC
+          SELECT id, page_id, content, parent_id, created_at, user_id, status
+          FROM comments
+          WHERE page_id = ? AND status = 'approved'
+          ORDER BY created_at DESC
         `).bind(pageId).all();
 
         publicComments = results.results || [];
@@ -129,13 +146,10 @@ export async function onRequestGet(context) {
       finalComments = publicComments;
       if (user) {
         const myPendingComments = await env.DB.prepare(`
-          SELECT
-            c.id, c.page_id, c.content, c.parent_id, c.created_at, c.user_id, c.status,
-            u.nickname, u.avatar
-          FROM comments c
-          LEFT JOIN users u ON c.user_id = u.id
-          WHERE c.page_id = ? AND c.user_id = ? AND c.status != 'approved'
-          ORDER BY c.created_at DESC
+          SELECT id, page_id, content, parent_id, created_at, user_id, status
+          FROM comments
+          WHERE page_id = ? AND user_id = ? AND status != 'approved'
+          ORDER BY created_at DESC
         `).bind(pageId, user.id).all();
 
         if (myPendingComments.results && myPendingComments.results.length > 0) {
@@ -148,7 +162,8 @@ export async function onRequestGet(context) {
       }
     }
 
-    const res = json(cors, finalComments);
+    const enrichedComments = await attachCommentAuthors(env, finalComments);
+    const res = json(cors, enrichedComments);
     res.headers.set("X-Cache-Status", cacheStatus);
     res.headers.set("Cache-Control", "no-store");
     return res;
