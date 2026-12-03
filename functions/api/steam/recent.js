@@ -1,9 +1,10 @@
 /*
   Cloudflare Pages Function - Steam Recently Played Games API
   接口路由: /api/steam/recent
-  功能: 调用 Steam 官方 Web API 获取指定用户近两周游玩的在线游戏数据
+  功能: 调用 Steam 官方 Web API 获取指定用户近两周游玩的在线游戏数据，不足 3 款时按总游戏时长从高到低补足
 */
 
+const MIN_DISPLAY_GAMES = 3;
 const STEAM_ASSET_FASTLY = 'https://shared.fastly.steamstatic.com/store_item_assets/';
 const STEAM_ASSET_AKAMAI = 'https://shared.akamai.steamstatic.com/store_item_assets/';
 
@@ -116,9 +117,46 @@ export async function onRequest(context) {
     }
 
     const data = await res.json();
-    const rawGames = data.response?.games || [];
+    const recentRawGames = Array.isArray(data.response?.games) ? data.response.games : [];
 
-    const appIds = rawGames.map(g => Number(g.appid)).filter(Boolean);
+    const combinedRawGames = [];
+    const seenAppIds = new Set();
+
+    for (const game of recentRawGames) {
+      const appId = Number(game?.appid);
+      if (!appId || seenAppIds.has(appId)) continue;
+      seenAppIds.add(appId);
+      combinedRawGames.push({ ...game, is_recent: true });
+    }
+
+    // 近两周游玩的游戏不足 3 款时，拉取已拥有游戏列表按总时长从高到低补足
+    if (combinedRawGames.length < MIN_DISPLAY_GAMES) {
+      try {
+        const ownedGamesUrl = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(apiKey)}&steamid=${encodeURIComponent(steamid)}&include_appinfo=true&include_played_free_games=true&format=json`;
+        const ownedRes = await fetch(ownedGamesUrl, { headers: steamHeaders });
+
+        if (ownedRes.ok) {
+          const ownedData = await ownedRes.json();
+          const ownedGames = Array.isArray(ownedData.response?.games) ? ownedData.response.games : [];
+          const fallbackGames = ownedGames
+            .filter(game => {
+              const appId = Number(game?.appid);
+              return appId && !seenAppIds.has(appId);
+            })
+            .sort((a, b) => (Number(b.playtime_forever) || 0) - (Number(a.playtime_forever) || 0));
+
+          const needed = MIN_DISPLAY_GAMES - combinedRawGames.length;
+          for (const game of fallbackGames.slice(0, needed)) {
+            seenAppIds.add(Number(game.appid));
+            combinedRawGames.push({ ...game, is_recent: false });
+          }
+        }
+      } catch (e) {
+        // 获取已拥有游戏列表异常时保留已有的近期游戏数据
+      }
+    }
+
+    const appIds = combinedRawGames.map(g => Number(g.appid)).filter(Boolean);
     let assetMap = new Map();
 
     try {
@@ -134,7 +172,7 @@ export async function onRequest(context) {
       // 商店资源接口异常或超时时静默回退到固定路径
     }
 
-    const games = rawGames.map(game => {
+    const games = combinedRawGames.map(game => {
       const assets = assetMap.get(Number(game.appid));
       const headerFile = assets?.header || assets?.main_capsule || assets?.library_header || assets?.small_capsule || '';
       const capsuleFile = assets?.main_capsule || assets?.header || assets?.small_capsule || '';
@@ -146,9 +184,10 @@ export async function onRequest(context) {
 
       return {
         appid: game.appid,
-        name: game.name,
+        name: game.name || `App ${game.appid}`,
         playtime_2weeks: game.playtime_2weeks || 0, // 分钟
         playtime_forever: game.playtime_forever || 0, // 分钟
+        is_recent: Boolean(game.is_recent),
         icon_url: game.img_icon_url
           ? `https://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_icon_url}.jpg`
           : '',
@@ -162,7 +201,8 @@ export async function onRequest(context) {
       success: true,
       configured: true,
       steamid: steamid,
-      total_count: data.response?.total_count || games.length,
+      total_count: Math.max(data.response?.total_count || 0, games.length),
+      recent_count: recentRawGames.length,
       games: games
     }), {
       status: 200,

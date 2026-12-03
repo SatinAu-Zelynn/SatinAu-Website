@@ -211,12 +211,16 @@ async function loadSteamGames(signal) {
       const games = data.games.slice(0, 3);
       container.innerHTML = games.map((game, index) => {
         const nameEscaped = escapeActivityHtml(game.name || '');
+        const isRecent = game.is_recent !== false && Number(game.playtime_2weeks) > 0;
+        const badgeText = isRecent
+          ? `近两周 ${formatActivityHours(game.playtime_2weeks)}`
+          : '历史常玩';
 
         return `
           <a class="activity-card steam-card contact-card" href="javascript:void(0);" data-game-index="${index}" title="${nameEscaped}">
             <div class="activity-media-thumb steam-thumb">
               <img src="${escapeActivityHtml(game.header_image || '')}" alt="${nameEscaped}" loading="lazy" />
-              <span class="activity-playtime-badge">近两周 ${formatActivityHours(game.playtime_2weeks)}</span>
+              <span class="activity-playtime-badge">${badgeText}</span>
             </div>
             <div class="activity-content">
               <h4 class="activity-item-title">${nameEscaped}</h4>
