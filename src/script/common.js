@@ -2283,7 +2283,7 @@ window.runAfterPageLoad(function loadGamepadManager() {
     console.warn('Browser compatibility check failed. Redirecting to report...');
     
     // 尝试在新标签页打开
-    const targetUrl = '/pages/help/compatibility.html';
+    const targetUrl = 'https://support.satinau.cn/website/compatibility.html';
     
     // 注意：非用户触发的 window.open 可能会被拦截
     const newWin = window.open(targetUrl, '_blank');
@@ -3505,8 +3505,32 @@ window.openSettingsModal = function(anchorId = null, triggerEl = null) {
   }
 };
 
+// 支持从帮助中心（support.satinau.cn）通过 ?settings=<anchorId> 直达指定设置项
+(function initSettingsQueryTrigger() {
+  const params = new URLSearchParams(window.location.search);
+  const settingsAnchor = params.get('settings');
+  if (!settingsAnchor) return;
+
+  const openFromQuery = () => {
+    if (typeof window.openSettingsModal === 'function') {
+      window.openSettingsModal(settingsAnchor === '1' ? null : settingsAnchor);
+    }
+    params.delete('settings');
+    const nextSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${nextSearch ? '?' + nextSearch : ''}${window.location.hash}`;
+    history.replaceState(history.state, '', cleanUrl);
+  };
+
+  if (typeof window.runAfterPageLoad === 'function') {
+    window.runAfterPageLoad(openFromQuery, 150);
+  } else {
+    window.addEventListener('load', () => setTimeout(openFromQuery, 150), { once: true });
+  }
+})();
+
 /* ========== 全局登录状态、SSO 回调与用户同步 ========== */
 window.ACCOUNT_CENTER_URL = 'https://account.satinau.cn';
+window.SUPPORT_CENTER_URL = 'https://support.satinau.cn';
 window.AUTH_APP_ID = 'satinau-main';
 
 // 跳转到统一账号中心登录

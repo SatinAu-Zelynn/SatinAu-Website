@@ -3,3 +3,16 @@
 /pages/account             https://account.satinau.cn/?app=satinau-main&return_to=https://satinau.cn/           302
 /pages/account/            https://account.satinau.cn/?app=satinau-main&return_to=https://satinau.cn/           302
 /pages/account/index.html  https://account.satinau.cn/?app=satinau-main&return_to=https://satinau.cn/           302
+
+# 帮助中心已独立迁移至 SatinAu-Support (support.satinau.cn)
+/pages/help                     https://support.satinau.cn/website/                      302
+/pages/help/                    https://support.satinau.cn/website/                      302
+/pages/help/index.html          https://support.satinau.cn/website/                      302
+/pages/help/comment-policy      https://support.satinau.cn/website/comment-policy.html   302
+/pages/help/comment-policy.html https://support.satinau.cn/website/comment-policy.html   302
+/pages/help/hdr-info            https://support.satinau.cn/website/hdr-info.html         302
+/pages/help/hdr-info.html       https://support.satinau.cn/website/hdr-info.html         302
+/pages/help/network-issues      https://support.satinau.cn/website/network-issues.html   302
+/pages/help/network-issues.html https://support.satinau.cn/website/network-issues.html   302
+/pages/help/compatibility       https://support.satinau.cn/website/compatibility.html    302
+/pages/help/compatibility.html  https://support.satinau.cn/website/compatibility.html    302

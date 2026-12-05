@@ -232,7 +232,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
             帮助中心
             <span class="tooltip">常见问题与说明</span>
           </label>
-          <button class="more-btn" onclick="window.open('/pages/help/index.html', '_blank')" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
+          <button class="more-btn" onclick="window.open('https://support.satinau.cn/website/', '_blank', 'noopener,noreferrer')" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
             查看详情
           </button>
         </div>
@@ -259,7 +259,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
             浏览器兼容性检测
             <span class="tooltip">查看当前浏览器对本网站技术的支持情况</span>
           </label>
-          <button class="more-btn" onclick="window.open('/pages/help/compatibility.html', '_blank')" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
+          <button class="more-btn" onclick="window.open('https://support.satinau.cn/website/compatibility.html', '_blank', 'noopener,noreferrer')" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
             立即检测
           </button>
         </div>

@@ -890,11 +890,20 @@ class GlobalModal extends HTMLElement {
     const deriveTaskTitle = (urlObj, explicitTitle = null) => {
       if (explicitTitle && String(explicitTitle).trim()) return String(explicitTitle).trim();
       const pathMap = {
+        '/pages/agreement.html': '用户协议',
         '/pages/help/agreement.html': '用户协议',
         '/pages/help/privacy.html': '隐私政策',
-        '/pages/help/compatibility.html': '兼容性报告'
+        '/pages/help/compatibility.html': '兼容性报告',
+        '/website/compatibility.html': '兼容性报告',
+        '/website/comment-policy.html': '评论审核与规范',
+        '/website/hdr-info.html': 'HDR 图片与色彩说明',
+        '/website/network-issues.html': '网络资源加载说明'
       };
       const cleanPath = (urlObj.pathname || '').replace(/\/+$/, '');
+      if (urlObj.hostname === 'support.satinau.cn') {
+        if (pathMap[cleanPath]) return pathMap[cleanPath];
+        return '缎金帮助中心';
+      }
       if (urlObj.origin === window.location.origin) {
         if (pathMap[cleanPath]) return pathMap[cleanPath];
         const parts = cleanPath.split('/').filter(Boolean);
