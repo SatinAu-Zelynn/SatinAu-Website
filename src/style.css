@@ -3316,8 +3316,6 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 .comments-section {
   margin-top: 60px;
   animation: blurFadeUp 0.8s ease forwards;
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 360px;
 }
 
 .comments-title {
@@ -5280,8 +5278,6 @@ body.hero-open {
 /* ========== 首页近期动态轮播 ========== */
 .recent-activities-section {
   margin-top: 50px;
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 420px;
 }
 
 .activity-grid {
