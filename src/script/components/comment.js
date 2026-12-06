@@ -450,7 +450,7 @@ window.openReplyBox = function(commentId, nickname) {
     // 关闭其他回复框
     document.querySelectorAll('.reply-form-wrapper').forEach(el => {
         el.style.display = 'none';
-        el.innerHTML = '';
+        el.replaceChildren();
     });
 
     const box = document.getElementById(`reply-box-${commentId}`);
@@ -468,7 +468,7 @@ window.openReplyBox = function(commentId, nickname) {
 window.closeReplyBox = function(commentId) {
     const box = document.getElementById(`reply-box-${commentId}`);
     box.style.display = 'none';
-    box.innerHTML = '';
+    box.replaceChildren();
 };
 
 // 回复提交入口 (全局函数)

@@ -260,7 +260,7 @@
         })
         .then(data => {
           if (!container.isConnected) return;
-          container.innerHTML = ''; // 清空加载提示
+          container.replaceChildren(); // 清空加载提示
 
           if (!data || data.length === 0) {
             container.innerHTML = '<p style="grid-column: 1/-1; text-align:center;">暂无视频</p>';
@@ -286,7 +286,7 @@
             // 3. 点击事件：点击遮罩后才加载 iframe
             mask.addEventListener('click', function() {
                 // 清空 wrapper (移除 mask)
-                wrapper.innerHTML = '';
+                wrapper.replaceChildren();
 
                 // 创建 iframe
                 const iframe = document.createElement('iframe');

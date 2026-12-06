@@ -347,10 +347,7 @@ body#index-page .intro-screen section p {
   font-weight: 500;
   opacity: 0;
   animation: blurFadeUp 1.2s ease forwards;
-  &:nth-of-type(1) { animation-delay: 2s; }     /* 标题动画结束后立即 */
-  &:nth-of-type(2) { animation-delay: 2.3s; }   /* 延迟0.3s */
-  &:nth-of-type(3) { animation-delay: 2.6s; }   /* 延迟0.6s */
-  &:nth-of-type(4) { animation-delay: 2.9s; }   /* 延迟0.9s */
+  animation-delay: calc(1.7s + sibling-index() * 0.3s);
 }
 
 @keyframes blurFadeUp {
@@ -1446,11 +1443,9 @@ body#index-page {
 }
 
 /* 错落延迟 (Stagger Delay) */
-.more-dropdown.show .dropdown-item:nth-child(1) { transition-delay: 0.05s; }
-.more-dropdown.show .dropdown-item:nth-child(2) { transition-delay: 0.1s; }
-.more-dropdown.show .dropdown-item:nth-child(3) { transition-delay: 0.15s; }
-.more-dropdown.show .dropdown-item:nth-child(4) { transition-delay: 0.2s; }
-.more-dropdown.show .dropdown-item:nth-child(5) { transition-delay: 0.25s; }
+.more-dropdown.show .dropdown-item {
+  transition-delay: calc(sibling-index() * 0.05s);
+}
 
 /* 菜单项悬停效果 */
 @media (hover: hover) {
@@ -1523,12 +1518,7 @@ body#index-page {
 }
 
 .notify-dropdown.show .notify-stagger-item:nth-child(1) { transition-delay: 0.05s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item:nth-child(1) { transition-delay: 0.08s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item:nth-child(2) { transition-delay: 0.12s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item:nth-child(3) { transition-delay: 0.16s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item:nth-child(4) { transition-delay: 0.20s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item:nth-child(5) { transition-delay: 0.24s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item:nth-child(n+6) { transition-delay: 0.28s; }
+.notify-dropdown.show .notify-dropdown-body .notify-stagger-item { transition-delay: min(0.28s, calc(0.04s + sibling-index() * 0.04s)); }
 
 /* 通知中心头部与列表通用样式 */
 .notify-dropdown-header {
@@ -2387,10 +2377,7 @@ html:has(body#blog-page) {
     opacity 0.35s ease,
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     background 0.2s ease;
-
-  &:nth-child(1) { transition-delay: 0.04s; }
-  &:nth-child(2) { transition-delay: 0.08s; }
-  &:nth-child(3) { transition-delay: 0.12s; }
+  transition-delay: calc(sibling-index() * 0.04s);
 
   @media (hover: hover) {
     &:hover {
@@ -3329,6 +3316,8 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 .comments-section {
   margin-top: 60px;
   animation: blurFadeUp 0.8s ease forwards;
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 360px;
 }
 
 .comments-title {
@@ -5291,6 +5280,8 @@ body.hero-open {
 /* ========== 首页近期动态轮播 ========== */
 .recent-activities-section {
   margin-top: 50px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 420px;
 }
 
 .activity-grid {

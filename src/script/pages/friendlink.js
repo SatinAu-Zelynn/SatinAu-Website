@@ -36,7 +36,7 @@ function initFriendLinks() {
       const data = jsyaml.load(text);
       const list = data || [];
       
-      container.innerHTML = ""; // 清空
+      container.replaceChildren(); // 清空
 
       list.forEach((item) => {
         const a = document.createElement("a");

@@ -109,7 +109,7 @@ window.initZelynnPage = function() {
 
       // 生成筛选按钮
       if (filterContainer && allTags.size > 0) {
-        filterContainer.innerHTML = '';
+        filterContainer.replaceChildren();
         // 转换并在数组中排序
         const sortedTags = Array.from(allTags).sort();
         
@@ -137,7 +137,7 @@ window.initZelynnPage = function() {
       }
       
       // 清空加载提示
-      galleryContainer.innerHTML = '';
+      galleryContainer.replaceChildren();
       
       // 创建图片元素
       images.forEach(imgInfo => {

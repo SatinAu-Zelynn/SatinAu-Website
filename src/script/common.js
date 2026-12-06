@@ -198,13 +198,9 @@ window.runAfterPageLoad = function(task, delayMs = 0) {
 
 // 带超时的 fetch 封装，防止 WebView 下不可达线路长期挂起
 async function fetchWithTimeout(url, options = {}, timeoutMs = 4000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+  return await fetch(url, { ...options, signal });
 }
 
 // 单源延迟探测
@@ -2180,7 +2176,7 @@ function applyThemeColor(key) {
 // 初始化 UI
 function initThemeColorSelector(wrapper, currentKey) {
   // 清空现有内容（防止重复初始化）
-  wrapper.innerHTML = '';
+  wrapper.replaceChildren();
 
   // 遍历预设生成色块
   for (const [key, colors] of Object.entries(THEME_PRESETS)) {
@@ -2328,17 +2324,21 @@ const THEME_MODE_KEY = 'setting_theme_mode';
 // 核心应用函数
 function applyThemeMode(mode) {
   const root = document.documentElement;
+  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
   // 移除之前的属性
   root.removeAttribute('data-theme');
 
   if (mode === 'light') {
     root.setAttribute('data-theme', 'light');
+    if (metaColorScheme) metaColorScheme.setAttribute('content', 'light');
     // 如果有 light-dark() CSS 支持，这会强制触发 light 颜色
   } else if (mode === 'dark') {
     root.setAttribute('data-theme', 'dark');
+    if (metaColorScheme) metaColorScheme.setAttribute('content', 'dark');
   } else {
     // System 模式：移除 data-theme 属性，CSS 中的 color-scheme: light dark 会自动生效
     // 并自动清理 localStorage 以保持“跟随系统”的逻辑
+    if (metaColorScheme) metaColorScheme.setAttribute('content', 'light dark');
     localStorage.removeItem(THEME_MODE_KEY); 
   }
 }

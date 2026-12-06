@@ -204,7 +204,7 @@ window.initMomentsPage = function() {
 
     // 渲染函数
     function renderMoments(moments) {
-        momentsList.innerHTML = '';
+        momentsList.replaceChildren();
         // 按日期倒序排列
         moments.sort((a, b) => new Date(b.date) - new Date(a.date));
 

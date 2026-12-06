@@ -37,7 +37,7 @@ class GlobalModal extends HTMLElement {
   }
 
   connectedCallback() {
-    this.innerHTML = '';
+    this.replaceChildren();
     this.bindEvents();
   }
 
@@ -579,7 +579,7 @@ class GlobalModal extends HTMLElement {
 
   // 关闭当前最顶层未处于关闭中的弹窗
   close() {
-    const activeLayer = [...this.layers].reverse().find(l => !l.isClosing);
+    const activeLayer = this.layers.findLast(l => !l.isClosing);
     if (activeLayer) {
       activeLayer.close();
     }
@@ -604,7 +604,7 @@ class GlobalModal extends HTMLElement {
   // 关闭所有已打开的弹窗图层（默认保留已最小化任务）
   closeAll(options = {}) {
     const { includeMinimized = false } = options;
-    [...this.layers].reverse().forEach(l => {
+    this.layers.toReversed().forEach(l => {
       if (!l.isClosing) l.close();
     });
     if (this.activeImageViewer && this.activeImageViewer.viewer) {
@@ -2030,7 +2030,7 @@ class GlobalModal extends HTMLElement {
         const renderGroupTabs = () => {
           syncLayerMeta();
           if (!tabsEl) return;
-          tabsEl.innerHTML = '';
+          tabsEl.replaceChildren();
           if (items.length <= 1) return;
 
           items.forEach(item => {

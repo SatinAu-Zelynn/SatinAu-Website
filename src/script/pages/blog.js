@@ -403,7 +403,7 @@ return Promise.all([
 
 // 渲染文章列表
 function renderPostsList(posts) {
-listEl.innerHTML = "";
+listEl.replaceChildren();
 
 posts.forEach((post) => {
     const card = document.createElement("a");
@@ -454,7 +454,7 @@ if (blogSearchInput && blogSearchInput.value.trim()) {
 function setPostHeaderMeta(title, dateStr, statsStr = '') {
     if (postTitle) postTitle.textContent = title || '';
     if (!postDate) return;
-    postDate.innerHTML = '';
+    postDate.replaceChildren();
     const mainSpan = document.createElement('span');
     mainSpan.className = 'post-date-main';
     mainSpan.textContent = dateStr || '';
@@ -598,7 +598,7 @@ function openPostWithHero(card, post, pushHistory = true) {
     }
 
     postError.style.display = "none";
-    postContent.innerHTML = "";
+    postContent.replaceChildren();
 
     const mdPromise = fetchPostMarkdown(post, false);
     let mdResult = null;
@@ -618,7 +618,7 @@ function openPostWithHero(card, post, pushHistory = true) {
         console.error("加载文章失败:", err);
         if (heroRevealed && currentPost === post) {
             showLoading(false);
-            postContent.innerHTML = "";
+            postContent.replaceChildren();
             postError.style.display = "block";
         }
     });
@@ -634,7 +634,7 @@ function openPostWithHero(card, post, pushHistory = true) {
                     renderPostBodyContent(post, mdResult);
                     applyPendingProgressOrTop(post, false);
                 } else if (mdError) {
-                    postContent.innerHTML = "";
+                    postContent.replaceChildren();
                     postError.style.display = "block";
                 }
             },
@@ -1109,7 +1109,7 @@ function loadPost(post, forceRefresh = false) {
     currentPost = post;
     if (post && post.title) postCache.set(post.title, post);
     postError.style.display = "none";
-    postContent.innerHTML = "";
+    postContent.replaceChildren();
 
     showLoading(true);
 
@@ -1120,7 +1120,7 @@ function loadPost(post, forceRefresh = false) {
         .catch(err => {
             console.error("加载文章失败:", err);
             showLoading(false);
-            postContent.innerHTML = "";
+            postContent.replaceChildren();
             postError.style.display = "block";
             postView.style.display = "block";
             const header = document.querySelector('header');
@@ -1332,7 +1332,7 @@ function renderSearchHistory() {
     }
 
     if (clearHistoryBtn) clearHistoryBtn.style.display = 'inline-flex';
-    searchHistoryList.innerHTML = '';
+    searchHistoryList.replaceChildren();
 
     history.forEach(keyword => {
         const chip = document.createElement('div');
@@ -1793,6 +1793,7 @@ function initBlogButtons() {
 
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+                if (e.isComposing || e.keyCode === 229) return;
                 const val = searchInput.value.trim();
                 if (val) {
                     saveSearchHistory(val);
@@ -2116,7 +2117,7 @@ function renderAiSummary(container, text, { animate = true } = {}) {
 }
 
 function streamSummaryText(container, bodyWrap, contentEl, text, onComplete) {
-    contentEl.innerHTML = '';
+    contentEl.replaceChildren();
 
     let chars;
     if (window.Intl && Intl.Segmenter) {

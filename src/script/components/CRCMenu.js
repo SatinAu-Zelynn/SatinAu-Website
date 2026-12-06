@@ -674,7 +674,7 @@ class CustomRightClickMenu extends HTMLElement {
     }
 
     updateMenuItemsFromSchema(schema, ctx) {
-        this.customMenu.innerHTML = '';
+        this.customMenu.replaceChildren();
         this.shadowRoot.querySelectorAll('.sub-menu').forEach(el => el.remove());
 
         const hasContent = this._renderMenuContent(this.customMenu, schema, ctx);

@@ -90,7 +90,7 @@ function fetchJSON(url) {
                 try {
                     resolve(JSON.parse(data));
                 } catch (e) {
-                    reject(new Error(`JSON解析失败: ${e.message}`));
+                    reject(new Error(`JSON解析失败: ${e.message}`, { cause: e }));
                 }
             });
         }).on('error', (err) => {
