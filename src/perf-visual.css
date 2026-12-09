@@ -1,0 +1,149 @@
+/*
+  Copyright 2025 缎金SatinAu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+*/
+
+/* ========== 性能模式（视觉档）：仅削减高开销模糊与复杂动效，保持现代 SatinAu Design ========== */
+:root {
+  --filter-blur: none !important;
+}
+
+/* 静态零模糊背景色块 */
+.color-bg {
+  width: 560px !important;
+  height: 560px !important;
+  margin-top: -80px;
+  margin-left: -80px;
+  filter: none !important;
+  animation: none !important;
+  transform: none !important;
+  opacity: 0.28 !important;
+}
+
+.color-bg-1 {
+  background: radial-gradient(circle, rgba(0, 255, 204, 0.85) 0%, rgba(0, 255, 204, 0.35) 38%, rgba(0, 255, 204, 0) 70%) !important;
+}
+
+.color-bg-2 {
+  background: radial-gradient(circle, rgba(255, 233, 44, 0.85) 0%, rgba(255, 233, 44, 0.35) 38%, rgba(255, 233, 44, 0) 70%) !important;
+}
+
+.color-bg-3 {
+  background: radial-gradient(circle, rgba(94, 68, 123, 0.85) 0%, rgba(94, 68, 123, 0.35) 38%, rgba(94, 68, 123, 0) 70%) !important;
+}
+
+.color-bg-4 {
+  background: radial-gradient(circle, rgba(255, 153, 153, 0.85) 0%, rgba(255, 153, 153, 0.35) 38%, rgba(255, 153, 153, 0) 70%) !important;
+}
+
+/* 禁用所有 backdrop-filter 与入场模糊动画 */
+*,
+*::before,
+*::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+header,
+body#index-page header,
+body#index-page .intro-screen section p,
+.scroll-anim-item {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+.more-dropdown.show .dropdown-item,
+.more-dropdown.show .nav-user-card,
+.more-dropdown.show .nav-separator,
+.notify-dropdown.show .notify-stagger-item {
+  transition-delay: 0s !important;
+}
+
+/* 实色表面替换毛玻璃，降低合成开销 */
+.md-article .post-meta::after {
+  background: light-dark(#ffffff, #1e1e1e) !important;
+}
+
+.contact-card,
+.moment-card,
+.bottom-nav,
+footer,
+.modal,
+pre,
+.toast,
+.setting-item,
+.setting-item-group,
+.mobile-more-menu,
+.more-dropdown,
+.notify-dropdown,
+.back-button,
+.post-top-actions-toggle,
+.post-actions .back-button,
+.satin-notify-card,
+.hero-surface,
+.live2d-menu,
+.l2d-chat-surface,
+.mobile-ai-chat-sheet,
+.mobile-ai-input-trigger,
+.help-card {
+  background: light-dark(#ffffff, #1e1e1e) !important;
+}
+
+.modal.settings-modal,
+.settings-modal-header::before {
+  background: light-dark(#f2f2f7, #1e1e1e) !important;
+}
+
+@media (min-width: 768px) {
+  .bottom-nav {
+    background: transparent !important;
+  }
+  .bottom-nav::before {
+    background: light-dark(#ffffff, #1e1e1e) !important;
+  }
+}
+
+@media (min-width: 900px) {
+  .post-top-actions {
+    background: light-dark(#ffffff, #1e1e1e) !important;
+  }
+}
+
+@media (max-width: 899px) {
+  .post-top-actions-list {
+    background: light-dark(#ffffff, #1e1e1e) !important;
+  }
+}
+
+.setting-item-group .setting-item {
+  background: transparent !important;
+}
+
+.ios-alert button,
+.email-item,
+.actions .cancel,
+.share-actions button.secondary-btn,
+.share-actions button.cancel-btn {
+  background: light-dark(#f0f0f2, #323234) !important;
+}
+
+.gamepad-hud {
+  background: light-dark(#ffffff, #1e1e1e) !important;
+}
+
+.gamepad-modal-footer-hint {
+  background: light-dark(#f0f0f5, #2d2d30) !important;
+}

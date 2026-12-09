@@ -4436,6 +4436,12 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   opacity: 1;
 }
 
+.segmented-control button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 /* ========== 大尺寸 ========== */
 .segmented-control.large {
   display: flex; /* 登录页通常需要撑满容器 */

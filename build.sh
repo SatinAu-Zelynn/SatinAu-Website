@@ -106,15 +106,12 @@ echo "[BUILD] 版本: $COMMIT_HASH | 分支: $BRANCH_LABEL | 构建时间: $BUIL
 # 写入配置文件
 # ==========================================
 
-printf "%b" "$FINAL_INFO" | \
-sed -e "/__BUILD_INFO__/{
-    r /dev/stdin
-    d
-}" src/script/config.template.js | \
-sed -e "s|__BUILD_VERSION__|${COMMIT_HASH}|g" \
+ESCAPED_INFO=$(printf '%s' "$FINAL_INFO" | sed 's/[&|\\]/\\&/g')
+sed -e "s|__BUILD_INFO__|${ESCAPED_INFO}|g" \
+    -e "s|__BUILD_VERSION__|${COMMIT_HASH}|g" \
     -e "s|__BUILD_BRANCH__|${BRANCH_LABEL}|g" \
     -e "s|__BUILD_TIME__|${BUILD_TIME}|g" \
-> src/script/config.js
+    src/script/config.template.js > src/script/config.js
 
 echo "[BUILD] 配置文件 src/script/config.js 生成成功"
 

@@ -817,7 +817,8 @@ function ensureLoadingOverlay() {
       src.includes('clarity.ms') ||
       src.includes('betterstack.com') ||
       src.includes('/boot.js') ||
-      src.includes('/config.js')
+      src.includes('/config.js') ||
+      src.includes('/perf-efficiency.js')
     );
   }
 
@@ -2998,7 +2999,9 @@ window.restoreDefaultSettings = function(triggerElement) {
       'setting_font_mode',                  // 字体
       'setting_theme_color',                // 主题色
       'setting_theme_mode',                 // 颜色模式
-      'setting_compatibility_mode_enabled', // 兼容模式
+      'setting_site_mode',                  // 兼容性模式
+      'setting_perf_tier',                  // 性能档位
+      'setting_compatibility_mode_enabled', // 旧版兼容模式 Key 清理
       'setting_performance_mode_enabled',   // 旧版性能模式 Key 清理
       'has_compatibility_checked',          // 旧版兼容性检测标记清理
       'setting_autohide_nav_enabled',       // 导航栏隐藏

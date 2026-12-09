@@ -656,6 +656,26 @@ html.compat-dark .deep-search-btn {
   border-color: #007aff;
 }
 
+.compat-btn.compat-btn-locked,
+.compat-btn.compat-btn-locked:hover {
+  background-color: #f0f2f5;
+  color: #a0a6b1;
+  border-color: #e2e6ef;
+  cursor: not-allowed;
+  opacity: 0.65;
+  filter: alpha(opacity=65);
+}
+
+html.compat-dark .compat-btn.compat-btn-locked,
+html.compat-dark .compat-btn.compat-btn-locked:hover {
+  background-color: #1c1c1e;
+  color: #666666;
+  border-color: #333336;
+  cursor: not-allowed;
+  opacity: 0.65;
+  filter: alpha(opacity=65);
+}
+
 /* ========== 博客搜索与文章正文 ========== */
 .search-container {
   text-align: center;

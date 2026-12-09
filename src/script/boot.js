@@ -15,8 +15,19 @@
 */
 
 (function () {
-  var COMPATIBILITY_MODE_KEY = 'setting_compatibility_mode_enabled';
-  var LEGACY_PERFORMANCE_KEY = 'setting_performance_mode_enabled';
+  if (typeof window.console === 'undefined') {
+    window.console = {
+      log: function () {},
+      warn: function () {},
+      error: function () {},
+      info: function () {}
+    };
+  }
+
+  var SITE_MODE_KEY = 'setting_site_mode';
+  var PERF_TIER_KEY = 'setting_perf_tier';
+  var LEGACY_COMPAT_KEY = 'setting_compatibility_mode_enabled';
+  var LEGACY_PERF_KEY = 'setting_performance_mode_enabled';
 
   function readStorage(key) {
     try {
@@ -60,19 +71,26 @@
     } catch (e2) {}
   }
 
-  // 迁移旧版性能模式设置
-  (function migrateLegacyFlag() {
-    var oldVal = readStorage(LEGACY_PERFORMANCE_KEY);
-    if (readStorage(COMPATIBILITY_MODE_KEY) === null && oldVal === 'true') {
-      writeStorage(COMPATIBILITY_MODE_KEY, 'true');
+  // 迁移旧版性能模式与兼容模式设置
+  (function migrateLegacyFlags() {
+    var oldCompat = readStorage(LEGACY_COMPAT_KEY);
+    var oldPerf = readStorage(LEGACY_PERF_KEY);
+    if (readStorage(SITE_MODE_KEY) === null) {
+      if (oldCompat === 'true') {
+        writeStorage(SITE_MODE_KEY, 'compat');
+      } else if (oldPerf === 'true') {
+        writeStorage(SITE_MODE_KEY, 'performance');
+        if (readStorage(PERF_TIER_KEY) === null) {
+          writeStorage(PERF_TIER_KEY, 'visual');
+        }
+      }
     }
-    if (oldVal !== null) {
-      removeStorage(LEGACY_PERFORMANCE_KEY);
-    }
+    if (oldCompat !== null) removeStorage(LEGACY_COMPAT_KEY);
+    if (oldPerf !== null) removeStorage(LEGACY_PERF_KEY);
   })();
 
-  // 能够完整运行现代轨道所有代码的保守最低浏览器版本基线
-  var MIN_BROWSER_BASELINE = {
+  // 高基线（完整模式，先进现代浏览器）
+  var FULL_BASELINE = {
     chrome: 124,
     edge: 124,
     firefox: 124,
@@ -80,6 +98,17 @@
     ios: 17.5,
     opera: 110,
     samsung: 26
+  };
+
+  // 中基线（性能模式·效率档，旧版本内核浏览器）
+  var PERF_BASELINE = {
+    chrome: 80,
+    edge: 80,
+    firefox: 74,
+    safari: 13.1,
+    ios: 13.1,
+    opera: 67,
+    samsung: 13
   };
 
   function parseVersionNumber(raw) {
@@ -91,144 +120,280 @@
     return major + (isNaN(minor) ? 0 : minor / 10);
   }
 
-  function evaluateBrowserBaseline(uaInput) {
+  function detectBrowserUA(uaInput) {
     var ua = typeof uaInput === 'string'
       ? uaInput
       : (typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '');
-    var reasons = [];
     var browser = { name: 'unknown', version: NaN };
     var m;
-    var v;
 
     if (/MSIE |Trident\//i.test(ua)) {
       browser = { name: 'ie', version: 11 };
-      reasons.push('ua:ie');
     } else if (/Edge\/\d+/i.test(ua)) {
       m = ua.match(/Edge\/(\d+(?:\.\d+)?)/i);
       browser = { name: 'edge-legacy', version: parseVersionNumber(m && m[1]) };
-      reasons.push('ua:edge-legacy');
     } else if (/EdgA?\/\d+/i.test(ua)) {
       m = ua.match(/EdgA?\/(\d+(?:\.\d+)?)/i);
-      v = parseVersionNumber(m && m[1]);
-      browser = { name: 'edge', version: v };
-      if (!isNaN(v) && v < MIN_BROWSER_BASELINE.edge) reasons.push('ua:edge<' + MIN_BROWSER_BASELINE.edge);
+      browser = { name: 'edge', version: parseVersionNumber(m && m[1]) };
     } else if (/OPR\/\d+/i.test(ua)) {
       m = ua.match(/OPR\/(\d+(?:\.\d+)?)/i);
-      v = parseVersionNumber(m && m[1]);
-      browser = { name: 'opera', version: v };
-      if (!isNaN(v) && v < MIN_BROWSER_BASELINE.opera) reasons.push('ua:opera<' + MIN_BROWSER_BASELINE.opera);
+      browser = { name: 'opera', version: parseVersionNumber(m && m[1]) };
     } else if (/SamsungBrowser\/\d+/i.test(ua)) {
       m = ua.match(/SamsungBrowser\/(\d+(?:\.\d+)?)/i);
-      v = parseVersionNumber(m && m[1]);
-      browser = { name: 'samsung', version: v };
-      if (!isNaN(v) && v < MIN_BROWSER_BASELINE.samsung) reasons.push('ua:samsung<' + MIN_BROWSER_BASELINE.samsung);
+      browser = { name: 'samsung', version: parseVersionNumber(m && m[1]) };
     } else if (/Firefox\/\d+/i.test(ua)) {
       m = ua.match(/Firefox\/(\d+(?:\.\d+)?)/i);
-      v = parseVersionNumber(m && m[1]);
-      browser = { name: 'firefox', version: v };
-      if (!isNaN(v) && v < MIN_BROWSER_BASELINE.firefox) reasons.push('ua:firefox<' + MIN_BROWSER_BASELINE.firefox);
+      browser = { name: 'firefox', version: parseVersionNumber(m && m[1]) };
     } else if (/(iPhone|iPad|iPod).*OS (\d+[._]\d+)/i.test(ua)) {
       var mOs = ua.match(/OS (\d+[._]\d+)/i);
       var mVer = ua.match(/Version\/(\d+(?:\.\d+)?)/i);
       var osVer = parseVersionNumber(mOs && mOs[1]);
       var safVer = parseVersionNumber(mVer && mVer[1]);
-      var effectiveVer = !isNaN(safVer) ? safVer : osVer;
-      browser = { name: 'ios-safari', version: effectiveVer };
-      if (!isNaN(effectiveVer) && effectiveVer < MIN_BROWSER_BASELINE.ios) {
-        reasons.push('ua:ios<' + MIN_BROWSER_BASELINE.ios);
-      }
+      browser = { name: 'ios-safari', version: !isNaN(safVer) ? safVer : osVer };
     } else if (/Chrome\/\d+/i.test(ua)) {
       m = ua.match(/Chrome\/(\d+(?:\.\d+)?)/i);
-      v = parseVersionNumber(m && m[1]);
-      browser = { name: 'chrome', version: v };
-      if (!isNaN(v) && v < MIN_BROWSER_BASELINE.chrome) reasons.push('ua:chrome<' + MIN_BROWSER_BASELINE.chrome);
+      browser = { name: 'chrome', version: parseVersionNumber(m && m[1]) };
     } else if (/Version\/(\d+(?:\.\d+)?).*Safari\//i.test(ua)) {
       m = ua.match(/Version\/(\d+(?:\.\d+)?)/i);
-      v = parseVersionNumber(m && m[1]);
-      browser = { name: 'safari', version: v };
-      if (!isNaN(v) && v < MIN_BROWSER_BASELINE.safari) reasons.push('ua:safari<' + MIN_BROWSER_BASELINE.safari);
+      browser = { name: 'safari', version: parseVersionNumber(m && m[1]) };
     }
+    return browser;
+  }
+
+  function checkUaAgainstBaseline(browser, baseline) {
+    if (browser.name === 'ie') return 'ua:ie';
+    if (browser.name === 'edge-legacy') return 'ua:edge-legacy';
+    var keyMap = {
+      'edge': 'edge',
+      'opera': 'opera',
+      'samsung': 'samsung',
+      'firefox': 'firefox',
+      'ios-safari': 'ios',
+      'chrome': 'chrome',
+      'safari': 'safari'
+    };
+    var floorKey = keyMap[browser.name];
+    if (floorKey && !isNaN(browser.version) && browser.version < baseline[floorKey]) {
+      return 'ua:' + browser.name + '<' + baseline[floorKey];
+    }
+    return null;
+  }
+
+  function supportsEs2020Syntax() {
+    try {
+      var fn = new Function('var a={};return a' + '?.b ' + '?? 1;');
+      return fn() === 1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function evaluateBrowserBaselines(uaInput) {
+    var browser = detectBrowserUA(uaInput);
+    var highReasons = [];
+    var midReasons = [];
+
+    var highUaFail = checkUaAgainstBaseline(browser, FULL_BASELINE);
+    if (highUaFail) highReasons.push(highUaFail);
+
+    var midUaFail = checkUaAgainstBaseline(browser, PERF_BASELINE);
+    if (midUaFail) midReasons.push(midUaFail);
 
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       var hasCssSupports = !!(window.CSS && typeof window.CSS.supports === 'function');
       if (!hasCssSupports) {
-        reasons.push('feature:css-supports');
+        highReasons.push('feature:css-supports');
+        midReasons.push('feature:css-supports');
       } else {
-        if (!window.CSS.supports('color', 'light-dark(#000, #fff)')) reasons.push('feature:light-dark');
-        if (!window.CSS.supports('selector(&)')) reasons.push('feature:css-nesting');
-        if (!window.CSS.supports('selector(:has(*))')) reasons.push('feature:has-selector');
-        if (!window.CSS.supports('color', 'color-mix(in srgb, #000, #fff)')) reasons.push('feature:color-mix');
-        if (!window.CSS.supports('container-type', 'inline-size')) reasons.push('feature:container-queries');
-        if (!window.CSS.supports('height', '1dvh')) reasons.push('feature:dynamic-viewport');
+        // 中基线 CSS 特性
+        if (!window.CSS.supports('color', 'var(--c)')) midReasons.push('feature:css-vars');
+        if (!window.CSS.supports('display', 'flex')) midReasons.push('feature:flexbox');
+        if (!window.CSS.supports('display', 'grid')) midReasons.push('feature:css-grid');
+
+        // 高基线 CSS 特性
+        if (!window.CSS.supports('color', 'light-dark(#000, #fff)')) highReasons.push('feature:light-dark');
+        if (!window.CSS.supports('selector(&)')) highReasons.push('feature:css-nesting');
+        if (!window.CSS.supports('selector(:has(*))')) highReasons.push('feature:has-selector');
+        if (!window.CSS.supports('color', 'color-mix(in srgb, #000, #fff)')) highReasons.push('feature:color-mix');
+        if (!window.CSS.supports('container-type', 'inline-size')) highReasons.push('feature:container-queries');
+        if (!window.CSS.supports('height', '1dvh')) highReasons.push('feature:dynamic-viewport');
       }
 
-      if (!('noModule' in document.createElement('script'))) reasons.push('feature:es-modules');
+      if (!('noModule' in document.createElement('script'))) {
+        highReasons.push('feature:es-modules');
+        midReasons.push('feature:es-modules');
+      }
+      if (!('customElements' in window)) midReasons.push('feature:customElements');
+      if (typeof fetch !== 'function') midReasons.push('feature:fetch');
+      if (typeof Promise !== 'function') midReasons.push('feature:promise');
+      if (!supportsEs2020Syntax()) midReasons.push('feature:es2020-syntax');
+
       if (typeof Element === 'undefined' || typeof Element.prototype.replaceChildren !== 'function') {
-        reasons.push('feature:replaceChildren');
+        highReasons.push('feature:replaceChildren');
       }
       if (
         typeof AbortSignal === 'undefined' ||
         typeof AbortSignal.timeout !== 'function' ||
         typeof AbortSignal.any !== 'function'
       ) {
-        reasons.push('feature:abort-signal');
+        highReasons.push('feature:abort-signal');
       }
       if (
         typeof IntersectionObserver !== 'function' ||
         typeof MutationObserver !== 'function' ||
         typeof ResizeObserver !== 'function'
       ) {
-        reasons.push('feature:observers');
+        highReasons.push('feature:observers');
       }
     }
 
+    var isBelowMid = midReasons.length > 0;
+    var isBelowFull = isBelowMid || highReasons.length > 0;
+    var tier = isBelowMid ? 'compat' : (isBelowFull ? 'performance' : 'full');
+
     return {
-      isBelowBaseline: reasons.length > 0,
-      reasons: reasons,
+      tier: tier,
+      isBelowFullBaseline: isBelowFull,
+      isBelowMidBaseline: isBelowMid,
+      isBelowBaseline: isBelowMid,
+      highReasons: highReasons,
+      midReasons: midReasons,
       browser: browser,
-      minBaseline: MIN_BROWSER_BASELINE
+      baselines: {
+        full: FULL_BASELINE,
+        performance: PERF_BASELINE
+      }
     };
   }
 
-  var browserCompatInfo = evaluateBrowserBaseline();
+  var browserCompatInfo = evaluateBrowserBaselines();
+
+  function resolveEffectiveMode() {
+    var savedMode = readStorage(SITE_MODE_KEY);
+    var savedTier = readStorage(PERF_TIER_KEY);
+
+    if (browserCompatInfo.tier === 'compat') {
+      return { mode: 'compat', perfTier: 'efficiency', forced: true };
+    }
+
+    if (browserCompatInfo.tier === 'performance') {
+      if (savedMode === 'compat') {
+        return { mode: 'compat', perfTier: 'efficiency', forced: false };
+      }
+      return { mode: 'performance', perfTier: 'efficiency', forced: true };
+    }
+
+    if (savedMode === 'compat') {
+      return { mode: 'compat', perfTier: 'efficiency', forced: false };
+    }
+    if (savedMode === 'performance') {
+      return {
+        mode: 'performance',
+        perfTier: savedTier === 'efficiency' ? 'efficiency' : 'visual',
+        forced: false
+      };
+    }
+    return { mode: 'full', perfTier: 'visual', forced: false };
+  }
+
+  var effectiveState = resolveEffectiveMode();
 
   window.getBrowserCompatibilityInfo = function () {
     return browserCompatInfo;
   };
 
+  window.getSiteMode = function () {
+    return effectiveState.mode;
+  };
+
+  window.getPerformanceTier = function () {
+    return effectiveState.perfTier;
+  };
+
   window.isForcedCompatibilityMode = function () {
-    return browserCompatInfo.isBelowBaseline;
+    return browserCompatInfo.tier === 'compat';
   };
 
   window.isCompatibilityMode = function () {
-    return browserCompatInfo.isBelowBaseline || readStorage(COMPATIBILITY_MODE_KEY) === 'true';
+    return effectiveState.mode === 'compat';
   };
 
-  window.toggleCompatibilityMode = function () {
-    var checkbox = document.getElementById('compatibilityModeToggle');
-    if (!checkbox) return;
+  window.setSiteMode = function (mode, perfTier) {
+    var targetMode = (mode === 'full' || mode === 'performance' || mode === 'compat') ? mode : 'full';
+    var targetTier = perfTier === 'efficiency' ? 'efficiency' : (readStorage(PERF_TIER_KEY) === 'efficiency' ? 'efficiency' : 'visual');
 
-    if (browserCompatInfo.isBelowBaseline) {
-      checkbox.checked = true;
-      checkbox.disabled = true;
-      if (typeof window.showToast === 'function') {
-        window.showToast('当前浏览器低于兼容基线，已强制开启兼容模式');
-      }
-      return;
+    if (targetMode === effectiveState.mode && (targetMode !== 'performance' || targetTier === effectiveState.perfTier)) {
+      return false;
     }
 
-    var enabled = !!checkbox.checked;
-    writeStorage(COMPATIBILITY_MODE_KEY, enabled ? 'true' : 'false');
+    if (browserCompatInfo.tier === 'compat' && targetMode !== 'compat') {
+      if (typeof window.showToast === 'function') {
+        window.showToast('当前浏览器低于最低兼容基线，已强制开启兼容模式');
+      }
+      return false;
+    }
 
+    if (browserCompatInfo.tier === 'performance') {
+      if (targetMode === 'full') {
+        if (typeof window.showToast === 'function') {
+          window.showToast('当前浏览器内核版本较低，不支持完整模式');
+        }
+        return false;
+      }
+      if (targetMode === 'performance') {
+        targetTier = 'efficiency';
+      }
+    }
+
+    writeStorage(SITE_MODE_KEY, targetMode);
+    if (targetMode === 'performance') {
+      writeStorage(PERF_TIER_KEY, targetTier);
+    }
+
+    var labelMap = {
+      'full': '完整模式',
+      'performance': targetTier === 'efficiency' ? '性能模式（效率档）' : '性能模式（视觉档）',
+      'compat': '兼容模式'
+    };
     if (typeof window.showToast === 'function') {
-      window.showToast(enabled ? '兼容模式：已启用，正在刷新...' : '兼容模式：已禁用，正在刷新...');
+      window.showToast('已切换为：' + labelMap[targetMode] + '，正在刷新...');
     }
     setTimeout(function () {
       location.reload();
     }, 600);
+    return true;
   };
 
-  // 现代轨道资源清单（仅在正常模式下加载）
+  window.setPerformanceTier = function (tier) {
+    var targetTier = tier === 'efficiency' ? 'efficiency' : 'visual';
+    if (effectiveState.mode === 'performance' && targetTier === effectiveState.perfTier) {
+      return false;
+    }
+    if (browserCompatInfo.tier === 'compat') {
+      if (typeof window.showToast === 'function') {
+        window.showToast('当前浏览器仅支持兼容模式');
+      }
+      return false;
+    }
+    if (browserCompatInfo.tier === 'performance' && targetTier === 'visual') {
+      if (typeof window.showToast === 'function') {
+        window.showToast('当前浏览器内核版本较低，仅支持效率档');
+      }
+      return false;
+    }
+    writeStorage(SITE_MODE_KEY, 'performance');
+    writeStorage(PERF_TIER_KEY, targetTier);
+
+    if (typeof window.showToast === 'function') {
+      window.showToast('性能档位已切换为：' + (targetTier === 'efficiency' ? '效率档' : '视觉档') + '，正在刷新...');
+    }
+    setTimeout(function () {
+      location.reload();
+    }, 600);
+    return true;
+  };
+
+  // 现代轨道资源清单（完整模式与性能模式共用，兼容模式不加载）
   var VIEWER_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/viewerjs/1.15.2/viewer.min.css';
   var VIEWER_JS = 'https://cdnjs.cloudflare.com/ajax/libs/viewerjs/1.15.2/viewer.min.js';
   var MARKED_JS = 'https://cdnjs.cloudflare.com/ajax/libs/marked/18.1.0/lib/marked.umd.min.js';
@@ -275,7 +440,13 @@
   };
 
   window.getModernPageAssets = function (pageName) {
-    return MODERN_ASSETS[pageName] || MODERN_ASSETS['index'];
+    var base = MODERN_ASSETS[pageName] || MODERN_ASSETS['index'];
+    if (effectiveState.mode !== 'performance') return base;
+    var extraCss = effectiveState.perfTier === 'efficiency' ? '/src/perf-efficiency.css' : '/src/perf-visual.css';
+    return {
+      styles: base.styles.concat([extraCss]),
+      scripts: base.scripts.slice()
+    };
   };
 
   function getCurrentPageName() {
@@ -291,37 +462,49 @@
   }
 
   var pageName = getCurrentPageName();
-  var useCompat = window.isCompatibilityMode();
+  var rootEl = document.documentElement;
+  var i;
 
-  if (useCompat) {
-    // HTML5 与自定义标签垫片（确保 IE 6 / IE 7 / IE 8 能正确解析并应用 CSS）
+  if (effectiveState.mode === 'compat') {
     var shivTags = ['main', 'header', 'section', 'article', 'footer', 'nav', 'aside', 'figure', 'figcaption', 'navigate-bar', 'site-footer', 'global-modal'];
-    var sIdx;
-    for (sIdx = 0; sIdx < shivTags.length; sIdx++) {
+    for (i = 0; i < shivTags.length; i++) {
       try {
-        document.createElement(shivTags[sIdx]);
+        document.createElement(shivTags[i]);
       } catch (eShiv) {}
     }
-
-    var rootEl = document.documentElement;
     if (rootEl) {
-      var cls = rootEl.className ? rootEl.className + ' ' : '';
-      cls += 'compat-mode';
-      if (browserCompatInfo.isBelowBaseline) {
-        cls += ' compat-forced';
-      }
-      rootEl.className = cls;
+      var cCls = rootEl.className ? rootEl.className + ' ' : '';
+      cCls += 'compat-mode';
+      if (browserCompatInfo.tier === 'compat') cCls += ' compat-forced';
+      rootEl.className = cCls;
     }
     document.write('<link rel="stylesheet" href="/src/compat.css">');
     document.write('<script src="/src/script/compat-runtime.js" defer="defer"><\/script>');
-  } else {
-    var assets = MODERN_ASSETS[pageName];
-    var i;
-    for (i = 0; i < assets.styles.length; i++) {
-      document.write('<link rel="stylesheet" href="' + assets.styles[i] + '">');
+    return;
+  }
+
+  var assets = MODERN_ASSETS[pageName];
+  if (effectiveState.mode === 'performance') {
+    if (rootEl) {
+      var pCls = rootEl.className ? rootEl.className + ' ' : '';
+      pCls += 'perf-mode perf-' + effectiveState.perfTier + ' disable-animation';
+      if (browserCompatInfo.tier === 'performance') pCls += ' perf-forced';
+      rootEl.className = pCls;
     }
-    for (i = 0; i < assets.scripts.length; i++) {
-      document.write('<script src="' + assets.scripts[i] + '" defer="defer"><\/script>');
+  }
+
+  for (i = 0; i < assets.styles.length; i++) {
+    document.write('<link rel="stylesheet" href="' + assets.styles[i] + '">');
+  }
+  if (effectiveState.mode === 'performance') {
+    if (effectiveState.perfTier === 'efficiency') {
+      document.write('<link rel="stylesheet" href="/src/perf-efficiency.css">');
+      document.write('<script src="/src/script/perf-efficiency.js" defer="defer"><\/script>');
+    } else {
+      document.write('<link rel="stylesheet" href="/src/perf-visual.css">');
     }
+  }
+  for (i = 0; i < assets.scripts.length; i++) {
+    document.write('<script src="' + assets.scripts[i] + '" defer="defer"><\/script>');
   }
 })();

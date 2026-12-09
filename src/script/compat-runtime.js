@@ -333,14 +333,20 @@
   }
 
   window.openSettingsModal = function () {
-    var forced = typeof window.isForcedCompatibilityMode === 'function' && window.isForcedCompatibilityMode();
+    var compatInfo = typeof window.getBrowserCompatibilityInfo === 'function' ? window.getBrowserCompatibilityInfo() : { tier: 'compat' };
+    var browserTier = compatInfo.tier || 'compat';
+    var forcedCompat = browserTier === 'compat';
+    var currentSiteMode = typeof window.getSiteMode === 'function' ? window.getSiteMode() : 'compat';
+    var currentPerfTier = typeof window.getPerformanceTier === 'function' ? window.getPerformanceTier() : 'efficiency';
     var currentMode = readStore(THEME_MODE_KEY) || 'system';
     var currentColor = readStore(THEME_COLOR_KEY) || 'default';
     var currentCdn = readStore(CDN_SOURCE_KEY) || 'auto';
 
-    var compatDesc = forced
-      ? '当前浏览器低于最低兼容版本，已自动强制开启兼容模式'
-      : '启用后使用高兼容、低开销布局；关闭后将刷新并恢复现代模式';
+    var compatDesc = forcedCompat
+      ? '当前浏览器低于最低兼容基线，已自动强制开启兼容模式'
+      : (browserTier === 'performance'
+        ? '当前浏览器支持性能模式（效率档）与兼容模式，可切换后刷新生效'
+        : '当前浏览器支持完整、性能、兼容全部模式，切换后将刷新生效');
 
     var disabledItems = [
       { id: 'hdrModeToggle', label: 'HDR 图片模式', desc: 'AVIF 高动态范围图片加载（兼容模式下已禁用）' },
@@ -383,9 +389,14 @@
           '<button type="button" class="compat-btn' + (currentColor === 'cyan' ? ' compat-btn-primary' : '') + '" data-compat-color="cyan">青色</button>' +
         '</div>' +
       '</div>' +
-      '<div class="compat-setting-row' + (forced ? ' is-disabled' : '') + '">' +
-        '<label><input type="checkbox" id="compatibilityModeToggle" checked="checked"' + (forced ? ' disabled="disabled"' : '') + '> <strong>兼容模式</strong></label>' +
+      '<div class="compat-setting-row">' +
+        '<strong>兼容性</strong>' +
         '<span class="compat-setting-desc">' + escapeHtml(compatDesc) + '</span>' +
+        '<div class="compat-setting-control">' +
+          '<button type="button" class="compat-btn' + (currentSiteMode === 'full' ? ' compat-btn-primary' : '') + (browserTier !== 'full' ? ' compat-btn-locked' : '') + '"' + (browserTier !== 'full' ? ' disabled="disabled"' : (currentSiteMode === 'full' ? ' disabled="disabled" style="cursor:default;"' : '')) + ' data-compat-sitemode="full">完整</button>' +
+          '<button type="button" class="compat-btn' + (currentSiteMode === 'performance' ? ' compat-btn-primary' : '') + (browserTier === 'compat' ? ' compat-btn-locked' : '') + '"' + (browserTier === 'compat' ? ' disabled="disabled"' : (currentSiteMode === 'performance' ? ' disabled="disabled" style="cursor:default;"' : '')) + ' data-compat-sitemode="performance">性能</button>' +
+          '<button type="button" class="compat-btn' + (currentSiteMode === 'compat' ? ' compat-btn-primary' : '') + '"' + (currentSiteMode === 'compat' ? ' disabled="disabled" style="cursor:default;"' : '') + ' data-compat-sitemode="compat">兼容</button>' +
+        '</div>' +
       '</div>' +
       '<div class="compat-setting-group-title">高级功能（兼容模式下不可用）</div>' +
       disabledHtml +
@@ -407,15 +418,6 @@
 
     openCompatModal('网站设置（兼容模式）', html);
 
-    var compatCheckbox = document.getElementById('compatibilityModeToggle');
-    if (compatCheckbox) {
-      on(compatCheckbox, 'change', function () {
-        if (typeof window.toggleCompatibilityMode === 'function') {
-          window.toggleCompatibilityMode();
-        }
-      });
-    }
-
     var bodyEl = document.getElementById('compatModalBody');
     if (bodyEl) {
       var btns = bodyEl.getElementsByTagName('button');
@@ -424,7 +426,23 @@
           var tVal = btn.getAttribute('data-compat-theme');
           var cVal = btn.getAttribute('data-compat-color');
           var cdnVal = btn.getAttribute('data-compat-cdn');
-          if (tVal) {
+          var modeVal = btn.getAttribute('data-compat-sitemode');
+          var tierVal = btn.getAttribute('data-compat-perftier');
+          if (modeVal) {
+            on(btn, 'click', function () {
+              if (btn.disabled || modeVal === currentSiteMode) return;
+              if (typeof window.setSiteMode === 'function') {
+                window.setSiteMode(modeVal, currentPerfTier);
+              }
+            });
+          } else if (tierVal) {
+            on(btn, 'click', function () {
+              if (btn.disabled || (currentSiteMode === 'performance' && tierVal === currentPerfTier)) return;
+              if (typeof window.setPerformanceTier === 'function') {
+                window.setPerformanceTier(tierVal);
+              }
+            });
+          } else if (tVal) {
             on(btn, 'click', function () {
               if (tVal === 'system') removeStore(THEME_MODE_KEY);
               else writeStore(THEME_MODE_KEY, tVal);
@@ -456,6 +474,7 @@
       on(resetBtn, 'click', function () {
         var keys = [
           'setting_font_mode', 'setting_theme_color', 'setting_theme_mode',
+          'setting_site_mode', 'setting_perf_tier',
           'setting_compatibility_mode_enabled', 'setting_performance_mode_enabled',
           'has_compatibility_checked', 'setting_autohide_nav_enabled',
           'setting_multitask_enabled', 'setting_native_notifications_enabled',
@@ -481,7 +500,7 @@
       document.body.appendChild(el);
     }
 
-    el.with = function () { return el; };
+    el['with'] = function () { return el; };
 
     el.alert = function (message, url) {
       if (url && typeof window.confirm === 'function') {
@@ -822,6 +841,11 @@
 
     for (i = 0; i < buttons.length; i++) {
       (function (btn) {
+        if (typeof SVGElement === 'undefined') {
+          var targetVal = btn.getAttribute('data-activity-target');
+          var label = targetVal === '0' ? 'Steam' : (targetVal === '1' ? 'QQ空间' : (btn.getAttribute('aria-label') || ''));
+          if (label) btn.innerHTML = escapeHtml(label);
+        }
         on(btn, 'click', function () {
           var idx = parseInt(btn.getAttribute('data-activity-target'), 10);
           if (!isNaN(idx)) switchSlide(idx);
@@ -1135,7 +1159,7 @@
         return;
       }
       data.sort(function (a, b) {
-        return new Date(b.date).getTime() - new Date(a.date).getTime();
+        return new Date(String(b.date || '').replace(/-/g, '/')).getTime() - new Date(String(a.date || '').replace(/-/g, '/')).getTime();
       });
 
       var html = '';
@@ -1220,10 +1244,34 @@
     });
   }
 
+  function fixCompatLogos() {
+    var ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    var isIe = /MSIE |Trident\//i.test(ua) || !window.CSS || typeof window.CSS.supports !== 'function';
+    if (!isIe) return;
+    var imgs = document.getElementsByTagName('img');
+    var i;
+    for (i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (hasClass(img, 'logo-light') || hasClass(img, 'logo-dark')) {
+        var src = img.getAttribute('src') || '';
+        if (/\.webp(\?.*)?$/i.test(src)) {
+          img.style.display = 'none';
+          var parent = img.parentNode;
+          if (parent && parent.getElementsByTagName && parent.getElementsByTagName('h1').length === 0) {
+            var h1 = document.createElement('h1');
+            h1.innerHTML = '缎金 SatinAu';
+            parent.appendChild(h1);
+          }
+        }
+      }
+    }
+  }
+
   /* ========== 兼容模式总入口 ========== */
   function bootCompatRuntime() {
     disableInlinePageStyles();
     applyCompatTheme();
+    fixCompatLogos();
     renderUpgradeBanner();
     renderCompatNav();
     renderCompatFooter();
@@ -1254,12 +1302,12 @@
     bootCompatRuntime();
   }
 
-  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  if (document.body && (document.readyState === 'complete' || document.readyState === 'interactive')) {
     safeBoot();
   } else {
     on(document, 'DOMContentLoaded', safeBoot);
     on(document, 'readystatechange', function () {
-      if (document.readyState === 'complete') safeBoot();
+      if (document.body && (document.readyState === 'complete' || document.readyState === 'interactive')) safeBoot();
     });
     on(window, 'load', safeBoot);
   }

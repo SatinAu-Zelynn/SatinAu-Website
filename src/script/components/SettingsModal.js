@@ -143,14 +143,31 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           </div>
         </div>
 
-        <div class="setting-item" id="compatibility-mode-setting">
-          <label for="compatibilityModeToggle">
-            兼容模式
-            <span class="tooltip" id="compatibilityModeTooltip">启用后，关闭模糊与复杂动效并使用高兼容样式以降低性能开销</span>
-          </label>
-          <div class="toggle-switch" id="compatibilityModeSwitch">
-            <input type="checkbox" id="compatibilityModeToggle" onchange="toggleCompatibilityMode()">
-            <label for="compatibilityModeToggle" class="switch-slider"></label>
+        <!-- 兼容性设置组 -->
+        <div class="setting-item-group" id="compatibility-setting-anchor">
+          <div class="setting-item" id="compatibility-main-setting">
+            <label>
+              兼容性
+              <span class="tooltip" id="compatibilityModeTooltip">完整模式体验最佳；性能模式削减动效或降级特性；兼容模式支持极老浏览器</span>
+            </label>
+            <div class="segmented-control" id="compatibilityModeControl">
+              <button type="button" data-value="full">完整</button>
+              <button type="button" data-value="performance">性能</button>
+              <button type="button" data-value="compat">兼容</button>
+            </div>
+          </div>
+
+          <div class="live2d-sub-settings" id="perfTierSubSettings">
+            <div class="setting-item live2d-sub-setting" id="perf-tier-setting">
+              <label>
+                性能档位
+                <span class="tooltip" id="perfTierTooltip">视觉档仅削减模糊与动效；效率档对旧版内核进行 Web 特性降级</span>
+              </label>
+              <div class="segmented-control" id="perfTierControl">
+                <button type="button" data-value="visual">视觉</button>
+                <button type="button" data-value="efficiency">效率</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -321,9 +338,55 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
     const isL2dEnabled = typeof isLive2DEnabled === 'function' ? isLive2DEnabled() : true;
     l2dSubSettings.style.display = isL2dEnabled ? '' : 'none';
   }
-  const compatToggle = modalInstance.querySelector('#compatibilityModeToggle');
-  if (compatToggle) {
-    compatToggle.checked = typeof isCompatibilityMode === 'function' ? isCompatibilityMode() : false;
+  const compatInfo = typeof getBrowserCompatibilityInfo === 'function' ? getBrowserCompatibilityInfo() : { tier: 'full' };
+  const currentSiteMode = typeof getSiteMode === 'function' ? getSiteMode() : 'full';
+  const currentPerfTier = typeof getPerformanceTier === 'function' ? getPerformanceTier() : 'visual';
+  const compatCtrl = modalInstance.querySelector('#compatibilityModeControl');
+  const perfTierSub = modalInstance.querySelector('#perfTierSubSettings');
+  const perfTierCtrl = modalInstance.querySelector('#perfTierControl');
+  const compatTooltipEl = modalInstance.querySelector('#compatibilityModeTooltip');
+  const perfTooltipEl = modalInstance.querySelector('#perfTierTooltip');
+
+  if (perfTierSub) {
+    perfTierSub.style.display = currentSiteMode === 'performance' ? '' : 'none';
+  }
+  if (compatTooltipEl && compatInfo.tier === 'performance') {
+    compatTooltipEl.textContent = '当前浏览器内核版本较旧，不支持完整模式，已自动启用性能模式';
+  }
+  if (perfTooltipEl && compatInfo.tier === 'performance') {
+    perfTooltipEl.textContent = '当前浏览器内核不支持视觉档所需的新特性，已自动锁定为效率档';
+  }
+
+  if (compatCtrl) {
+    compatCtrl.querySelectorAll('button').forEach(btn => {
+      const val = btn.dataset.value;
+      btn.classList.toggle('active', val === currentSiteMode);
+      if (compatInfo.tier === 'performance' && val === 'full') {
+        btn.disabled = true;
+      }
+      btn.addEventListener('click', () => {
+        if (btn.disabled || val === currentSiteMode) return;
+        if (typeof window.setSiteMode === 'function') {
+          window.setSiteMode(val, currentPerfTier);
+        }
+      });
+    });
+  }
+
+  if (perfTierCtrl) {
+    perfTierCtrl.querySelectorAll('button').forEach(btn => {
+      const val = btn.dataset.value;
+      btn.classList.toggle('active', val === currentPerfTier);
+      if (compatInfo.tier === 'performance' && val === 'visual') {
+        btn.disabled = true;
+      }
+      btn.addEventListener('click', () => {
+        if (btn.disabled || val === currentPerfTier) return;
+        if (typeof window.setPerformanceTier === 'function') {
+          window.setPerformanceTier(val);
+        }
+      });
+    });
   }
   initToggle('autoHideNavToggle', () => typeof isAutoHideNavEnabled === 'function' ? isAutoHideNavEnabled() : false);
   initToggle('multitaskToggle', () => typeof isMultitaskEnabled === 'function' ? isMultitaskEnabled() : true);
