@@ -1442,9 +1442,9 @@ body#index-page {
     background 0.2s ease; /* 背景色保持快速响应 */
 }
 
-/* 错落延迟 (Stagger Delay) */
+/* 错落延迟 (Stagger Delay)：仅作用于进场的 opacity 与 transform，background 保持 0s 即时响应 */
 .more-dropdown.show .dropdown-item {
-  transition-delay: calc(sibling-index() * 0.05s);
+  transition-delay: calc(sibling-index() * 0.05s), calc(sibling-index() * 0.05s), 0s;
 }
 
 /* 菜单项悬停效果 */
@@ -1456,6 +1456,7 @@ body#index-page {
 
 .more-dropdown .dropdown-item:active {
   transform: scale(0.96);
+  transition-delay: 0s;
 }
 
 /* 桌面端左侧通知下拉列表（与右侧更多菜单对称动画） */
@@ -1517,8 +1518,8 @@ body#index-page {
     background 0.2s ease;
 }
 
-.notify-dropdown.show .notify-stagger-item:nth-child(1) { transition-delay: 0.05s; }
-.notify-dropdown.show .notify-dropdown-body .notify-stagger-item { transition-delay: min(0.28s, calc(0.04s + sibling-index() * 0.04s)); }
+.notify-dropdown.show .notify-stagger-item:nth-child(1) { transition-delay: 0.05s, 0.05s, 0s; }
+.notify-dropdown.show .notify-dropdown-body .notify-stagger-item { transition-delay: min(0.28s, calc(0.04s + sibling-index() * 0.04s)), min(0.28s, calc(0.04s + sibling-index() * 0.04s)), 0s; }
 
 /* 通知中心头部与列表通用样式 */
 .notify-dropdown-header {
@@ -6689,10 +6690,20 @@ iframe#webFrame {
   overscroll-behavior: contain; /* 阻止向外层页面传递滚动链 */
   scroll-padding-top: 76px;
   padding: 64px 24px 60px; /* 顶部预留叠加标题栏空间，底部预留充足留白防止下拉菜单被遮挡 */
+  will-change: scroll-position;
+  transform: translateZ(0);
 }
 
 .modal.settings-modal section {
   padding: 30px 0;
+}
+
+/* 外层 .modal.settings-modal 已提供 Backdrop Root，内部卡片无需重复执行 backdrop-filter，避免滚动掉帧 */
+.modal.settings-modal .setting-item,
+.modal.settings-modal .setting-item-group {
+  background: light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.15));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .settings-modal-title {
