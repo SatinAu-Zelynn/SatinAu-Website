@@ -16,6 +16,9 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   initFriendLinks();
+  if (typeof initPageComments === 'function') {
+    initPageComments('friendlink-comments', 'friendlink');
+  }
 });
 
 window.initFriendLinks = initFriendLinks;

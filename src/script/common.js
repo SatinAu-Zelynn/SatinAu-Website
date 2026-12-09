@@ -519,12 +519,11 @@ function showToast(msg) {
     if (p <= 0.001) {
       const initTy = 42;
       const initScale = 0.84;
-      const perfMode = typeof isPerformanceMode === 'function' && isPerformanceMode();
       state.ty = initTy;
       state.scale = initScale;
       el.style.opacity = '0';
       el.style.transform = `translate3d(0, ${initTy}px, 0) scale(${initScale})`;
-      el.style.filter = perfMode ? 'none' : 'blur(10px)';
+      el.style.filter = 'blur(10px)';
       el.style.pointerEvents = 'none';
       return;
     }
@@ -534,8 +533,7 @@ function showToast(msg) {
     const opacity = Math.min(1, Math.pow(p, 0.75));
     const ty = (1 - eased) * 42;
     const scale = 0.84 + 0.16 * eased;
-    const perfMode = typeof isPerformanceMode === 'function' && isPerformanceMode();
-    const blur = perfMode ? 0 : (1 - eased) * 10;
+    const blur = (1 - eased) * 10;
 
     state.ty = ty;
     state.scale = scale;
@@ -817,7 +815,9 @@ function ensureLoadingOverlay() {
       src.includes('cookie-consent') ||
       src.includes('CookieConsent') ||
       src.includes('clarity.ms') ||
-      src.includes('betterstack.com')
+      src.includes('betterstack.com') ||
+      src.includes('/boot.js') ||
+      src.includes('/config.js')
     );
   }
 
@@ -1132,7 +1132,17 @@ function ensureLoadingOverlay() {
       syncHeadMetadata(newDoc);
 
       const styleSheetPromises = [];
+      const bootScript = newDoc.querySelector('script[data-page]');
+      const bootAssets = (bootScript && typeof window.getModernPageAssets === 'function')
+        ? window.getModernPageAssets(bootScript.getAttribute('data-page'))
+        : null;
+      if (bootAssets && Array.isArray(bootAssets.styles)) {
+        bootAssets.styles.forEach(href => {
+          styleSheetPromises.push(loadExternalStylesheet(href, targetUrl.href));
+        });
+      }
       newDoc.head.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+        if (link.closest('noscript')) return;
         const href = link.getAttribute('href');
         if (href) {
           styleSheetPromises.push(loadExternalStylesheet(href, targetUrl.href));
@@ -1145,6 +1155,7 @@ function ensureLoadingOverlay() {
 
       document.head.querySelectorAll('style[data-pjax-page-style="true"]').forEach(s => s.remove());
       newDoc.head.querySelectorAll('style').forEach(s => {
+        if (s.closest('noscript')) return;
         const clone = s.cloneNode(true);
         clone.setAttribute('data-pjax-page-style', 'true');
         document.head.appendChild(clone);
@@ -1196,9 +1207,16 @@ function ensureLoadingOverlay() {
 
       // 9. 按顺序加载新页面所需的外部脚本
       const scriptsToLoad = [];
+      if (bootAssets && Array.isArray(bootAssets.scripts)) {
+        bootAssets.scripts.forEach(src => {
+          if (src && !isIgnoredThirdPartyScript(src) && !scriptsToLoad.includes(src)) {
+            scriptsToLoad.push(src);
+          }
+        });
+      }
       newDoc.querySelectorAll('script[src]').forEach(s => {
         const src = s.getAttribute('src');
-        if (src && !isIgnoredThirdPartyScript(src)) {
+        if (src && !isIgnoredThirdPartyScript(src) && !scriptsToLoad.includes(src)) {
           scriptsToLoad.push(src);
         }
       });
@@ -1972,63 +1990,10 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-/* ========== 性能模式 ========== */
-const PERFORMANCE_KEY = 'setting_performance_mode_enabled';
-const LIMIT_CSS_ID = 'limitCSS';
-
-function isPerformanceMode() {
-    const setting = localStorage.getItem(PERFORMANCE_KEY);
-    return setting === 'true'; // 默认 false
-}
-
-// 挂载 limit.css
-function enablePerformanceCss() {
-    if (document.getElementById(LIMIT_CSS_ID)) return;
-
-    const link = document.createElement('link');
-    link.id = LIMIT_CSS_ID;
-    link.rel = 'stylesheet';
-    link.href = '/src/limit.css';
-    document.head.appendChild(link);
-}
-
-// 移除 limit.css
-function disablePerformanceCss() {
-    const el = document.getElementById(LIMIT_CSS_ID);
-    if (el) el.remove();
-}
-
-// 切换开关（供 settings.html 调用）
-window.togglePerformanceMode = function () {
-    const checkbox = document.getElementById('performanceModeToggle');
-    const enabled = checkbox.checked;
-
-    localStorage.setItem(PERFORMANCE_KEY, enabled);
-
-    if (enabled) {
-        enablePerformanceCss();
-        showToast("性能模式：已启用");
-    } else {
-        disablePerformanceCss();
-        showToast("性能模式：已禁用");
-    }
-};
-
-// 页面加载时自动应用
 document.addEventListener('DOMContentLoaded', () => {
     const l2dToggle = document.getElementById('live2dToggle');
     if (l2dToggle) {
       l2dToggle.checked = isLive2DEnabled();
-    }
-
-    const settingsToggle = document.getElementById('performanceModeToggle');
-
-    if (settingsToggle) {
-        settingsToggle.checked = isPerformanceMode();
-    }
-
-    if (isPerformanceMode()) {
-        enablePerformanceCss();
     }
 });
 
@@ -2234,66 +2199,6 @@ window.runAfterPageLoad(function loadGamepadManager() {
   script.async = true;
   document.head.appendChild(script);
 }, 500);
-
-/* ========== 浏览器兼容性检测逻辑 ========== */
-
-(function initCompatibilityCheck() {
-  const CHECK_KEY = 'has_compatibility_checked';
-  
-  // 简易的核心特性检测函数 (与 compatibility.html 保持一致的标准)
-  function checkCoreFeatures() {
-    // 检查核心特性：CSS变量, CSS Grid, 基础ES6
-    const supportVar = window.CSS && CSS.supports && CSS.supports('color', 'var(--c)');
-    const supportGrid = window.CSS && CSS.supports && CSS.supports('display', 'grid');
-    // 检查 module 支持 (通过 noModule 属性推断)
-    const supportModule = 'noModule' in document.createElement('script');
-    
-    // 如果任意核心特性不支持，视为不兼容
-    if (!supportVar || !supportGrid || !supportModule) return false;
-    
-    // 检查高级特性 (Baseline 2025: Nesting, :has)
-    // 如果支持 CSS Nesting，则认为是现代浏览器 (2023+)
-    // CSS.supports('selector(&)')
-    const supportNesting = window.CSS && CSS.supports && CSS.supports('selector(&)');
-    
-    // 如果核心支持但高级不支持，视为"部分兼容"，但也需要弹窗提示吗？
-    // 根据需求："只要不是可正常显示全部内容的内核都自动...打开"
-    // 所以，如果不支持 Nesting，也应该弹。
-    return supportNesting; 
-  }
-
-  const isFullySupported = checkCoreFeatures();
-  const hasChecked = localStorage.getItem(CHECK_KEY);
-
-  // 如果是从 compatibility.html 关闭回来的，不要再弹
-  if (document.referrer.includes('compatibility.html')) {
-     localStorage.setItem(CHECK_KEY, 'true');
-     return;
-  }
-
-  // 触发条件：未检测过 && 不是完美支持
-  if (!hasChecked && !isFullySupported) {
-    // 标记已检测，避免死循环
-    localStorage.setItem(CHECK_KEY, 'true');
-    
-    console.warn('Browser compatibility check failed. Redirecting to report...');
-    
-    // 尝试在新标签页打开
-    const targetUrl = 'https://support.satinau.cn/website/compatibility.html';
-    
-    // 注意：非用户触发的 window.open 可能会被拦截
-    const newWin = window.open(targetUrl, '_blank');
-    
-    if (!newWin || newWin.closed || typeof newWin.closed == 'undefined') {
-        // 如果被拦截，降级为 Toast 提示，引导用户手动点击
-        // 由于此时页面可能因为不兼容已经乱了，尽量用原生 alert 或 confirm
-        const userGo = confirm("检测到您的浏览器可能无法完美显示本网站内容（如样式错乱）。\n是否查看兼容性报告？");
-        if (userGo) {
-            window.location.href = targetUrl;
-        }
-    }
-  }
-})();
 
 document.addEventListener('DOMContentLoaded', () => {
   const hdrToggle = document.getElementById('hdrModeToggle');
@@ -3093,7 +2998,9 @@ window.restoreDefaultSettings = function(triggerElement) {
       'setting_font_mode',                  // 字体
       'setting_theme_color',                // 主题色
       'setting_theme_mode',                 // 颜色模式
-      'setting_performance_mode_enabled',   // 性能模式
+      'setting_compatibility_mode_enabled', // 兼容模式
+      'setting_performance_mode_enabled',   // 旧版性能模式 Key 清理
+      'has_compatibility_checked',          // 旧版兼容性检测标记清理
       'setting_autohide_nav_enabled',       // 导航栏隐藏
       'setting_multitask_enabled',          // 多任务管理
       'setting_native_notifications_enabled', // 系统通知

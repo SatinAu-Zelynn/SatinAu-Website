@@ -17,11 +17,9 @@
   <meta name="color-scheme" content="light dark">
   <meta name="supported-color-schemes" content="light dark">
   <link rel="icon" type="image/x-icon" href="https://satinau.cn/favicon.ico">
-  <link rel="stylesheet" href="/src/style.css">
+  <noscript><link rel="stylesheet" href="/src/compat.css"></noscript>
   <script src="/src/script/config.js"></script>
-  <script src="/src/script/common.js" defer></script>
-  <script src="/src/script/components/CRCMenu.js"></script>
-  <script src="/src/script/components/GlobalModal.js" defer></script>
+  <script src="/src/script/boot.js" data-page="agreement"></script>
   
   <style>
     /* 协议页面特有样式，继承自 md-body 但做微调 */
@@ -188,14 +186,6 @@
 
   <!-- Toast -->
   <div id="toast" class="toast"></div>
-
-  <script>
-    // 页面加载完成后隐藏加载动画
-    window.addEventListener('load', function() {
-      const loader = document.getElementById('loadingOverlay');
-      if (loader) loader.classList.remove('show');
-    });
-  </script>
   
   <!-- 弹窗组件 -->
   <global-modal id="globalModal"></global-modal>

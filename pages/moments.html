@@ -28,15 +28,9 @@
   <meta name="supported-color-schemes" content="light dark">
   <link rel="canonical" href="https://satinau.cn/pages/moments">
   <link rel="icon" type="image/x-icon" href="https://satinau.cn/favicon.ico">
-  <link rel="stylesheet" href="/src/style.css">
+  <noscript><link rel="stylesheet" href="/src/compat.css"></noscript>
   <script src="/src/script/config.js"></script>
-  <script src="/src/script/common.js" defer></script>
-  <script src="/src/script/pages/moments.js" defer></script>
-  <script src="/src/script/components/CRCMenu.js"></script>
-  <script src="/src/script/components/GlobalModal.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.1.0/lib/marked.umd.min.js" integrity="sha512-vyMZJAex6630R9bwuWSFTqe36izDPqqG2Poyh/bSPvgUSQiMhsVrwXtbYGpg4TSFfWJvXKuQ3cddFwv+hA7Psw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/viewerjs/1.15.2/viewer.min.css" integrity="sha512-V+9VNsL/kRyvsR9hQJasvvUfN3uSdzTDnehmMIpV/86oBdCsmorEt+yMlDVce+yhv69xM1GCurzRGapWsqIlHg==" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/viewerjs/1.15.2/viewer.min.js" integrity="sha512-RE1c8r+KlbllMFzXjthZ9+DduJ0K4oZbzEW8qjALOaYi+CunDmOEYfToz47YzW5htFbxvBSCS9dLvsTFraYCIQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="/src/script/boot.js" data-page="moments"></script>
 
   <style>
     /* 动态卡片容器 */
@@ -310,7 +304,6 @@
       </div>
     </section>
 
-    <script src="/src/script/components/footer.js"></script>
     <site-footer></site-footer>
   </main>
 
@@ -321,7 +314,6 @@
   <!-- Toast -->
   <div id="toast" class="toast"></div>
 
-  <script src="/src/script/components/navigate.js"></script>
   <navigate-bar></navigate-bar>
 
   <!-- 弹窗组件 -->

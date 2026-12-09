@@ -143,14 +143,14 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           </div>
         </div>
 
-        <div class="setting-item">
-          <label for="performanceModeToggle">
-            性能模式
-            <span class="tooltip">启用后，限制部分模糊和动画以提升流畅度</span>
+        <div class="setting-item" id="compatibility-mode-setting">
+          <label for="compatibilityModeToggle">
+            兼容模式
+            <span class="tooltip" id="compatibilityModeTooltip">启用后，关闭模糊与复杂动效并使用高兼容样式以降低性能开销</span>
           </label>
-          <div class="toggle-switch">
-            <input type="checkbox" id="performanceModeToggle" onchange="togglePerformanceMode()">
-            <label for="performanceModeToggle" class="switch-slider"></label>
+          <div class="toggle-switch" id="compatibilityModeSwitch">
+            <input type="checkbox" id="compatibilityModeToggle" onchange="toggleCompatibilityMode()">
+            <label for="compatibilityModeToggle" class="switch-slider"></label>
           </div>
         </div>
       </section>
@@ -321,7 +321,10 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
     const isL2dEnabled = typeof isLive2DEnabled === 'function' ? isLive2DEnabled() : true;
     l2dSubSettings.style.display = isL2dEnabled ? '' : 'none';
   }
-  initToggle('performanceModeToggle', () => typeof isPerformanceMode === 'function' ? isPerformanceMode() : false);
+  const compatToggle = modalInstance.querySelector('#compatibilityModeToggle');
+  if (compatToggle) {
+    compatToggle.checked = typeof isCompatibilityMode === 'function' ? isCompatibilityMode() : false;
+  }
   initToggle('autoHideNavToggle', () => typeof isAutoHideNavEnabled === 'function' ? isAutoHideNavEnabled() : false);
   initToggle('multitaskToggle', () => typeof isMultitaskEnabled === 'function' ? isMultitaskEnabled() : true);
   initToggle('customRightClickMenuToggle', () => typeof getCustomMenuSetting === 'function' ? getCustomMenuSetting() : true);
