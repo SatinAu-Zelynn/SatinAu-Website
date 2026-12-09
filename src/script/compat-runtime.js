@@ -106,6 +106,17 @@
     } catch (e2) {}
   }
 
+  function isLegacyHttp() {
+    var ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    var isHttp = typeof window.location !== 'undefined' && window.location.protocol === 'http:';
+    return isHttp && (/MSIE [5-8]\./i.test(ua) || !window.XMLHttpRequest);
+  }
+
+  function isSatinauHost() {
+    var host = typeof window.location !== 'undefined' ? (window.location.hostname || '') : '';
+    return /(^|\.)satinau\.cn$/i.test(host);
+  }
+
   function getCdnBases() {
     var src = readStore(CDN_SOURCE_KEY);
     if (src === 'eo') return [CDN_EO, CDN_CF];
@@ -116,6 +127,9 @@
     if (!path) return '';
     if (/^https?:\/\//i.test(path)) return path;
     var clean = path.charAt(0) === '/' ? path : '/' + path;
+    if (isLegacyHttp() && isSatinauHost()) {
+      return '/__cdn' + clean;
+    }
     return getCdnBases()[0] + clean;
   }
 
@@ -181,8 +195,12 @@
       xhrRaw(path, cb);
       return;
     }
-    var bases = getCdnBases();
     var clean = path.charAt(0) === '/' ? path : '/' + path;
+    if (isLegacyHttp() && isSatinauHost()) {
+      xhrRaw('/__cdn' + clean, cb);
+      return;
+    }
+    var bases = getCdnBases();
     xhrRaw(bases[0] + clean, function (err, text) {
       if (!err) {
         cb(null, text);
@@ -559,7 +577,14 @@
     };
 
     el.wechat = function () {
-      openCompatModal('微信联系', '<p>微信号：<strong>SatinAu_Zelynn</strong></p><p>请在微信中搜索添加好友。</p>');
+      var qrProto = isLegacyHttp() ? 'http://' : 'https://';
+      var qrUrl = qrProto + 'api.qrserver.com/v1/create-qr-code/?size=240x240&data=https://u.wechat.com/MASBAq1qageU9c51LoYg2-Q?s=2';
+      var html =
+        '<div style="text-align:center;">' +
+          '<img src="' + escapeHtml(qrUrl) + '" alt="WeChat QR" style="max-width:240px; height:auto;">' +
+          '<p style="margin-top:10px;">微信扫码加我</p>' +
+        '</div>';
+      openCompatModal('微信联系', html);
     };
 
     el.showWallpaper = function () {
