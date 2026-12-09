@@ -198,6 +198,54 @@
     finish(new Error('XHR unsupported'));
   }
 
+  var jsonpSeq = 0;
+  function jsonpGet(url, cb) {
+    var cbName = '__compat_cb_' + (++jsonpSeq);
+    var done = false;
+    var timer = null;
+    var script = document.createElement('script');
+    var head = document.getElementsByTagName('head')[0] || document.documentElement || document.body;
+
+    function cleanup() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      if (script && script.parentNode) {
+        try { script.parentNode.removeChild(script); } catch (e2) {}
+      }
+    }
+
+    window[cbName] = function (data, errMsg) {
+      if (done) return;
+      done = true;
+      cleanup();
+      if (errMsg || data === null || typeof data === 'undefined') {
+        cb(new Error(errMsg || 'JSONP error'));
+      } else {
+        cb(null, data);
+      }
+    };
+
+    timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      cleanup();
+      cb(new Error('JSONP timeout'));
+    }, 12000);
+
+    script.type = 'text/javascript';
+    script.charset = 'utf-8';
+    script.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'jsonp=' + cbName;
+    if (head) {
+      head.appendChild(script);
+    } else {
+      cleanup();
+      cb(new Error('No document head'));
+    }
+  }
+
   function xhrGet(path, cb) {
     if (/^https?:\/\//i.test(path)) {
       xhrRaw(path, cb);
@@ -205,7 +253,7 @@
     }
     var clean = path.charAt(0) === '/' ? path : '/' + path;
     if (isLegacyHttp() && isSatinauHost()) {
-      xhrRaw('/__cdn' + clean, cb);
+      jsonpGet('/__cdn' + clean, cb);
       return;
     }
     var bases = getCdnBases();
