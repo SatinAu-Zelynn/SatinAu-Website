@@ -143,27 +143,35 @@
 
     try {
       var xhr = null;
+      var isActiveX = false;
       if (window.XMLHttpRequest) {
         xhr = new XMLHttpRequest();
       } else if (window.ActiveXObject) {
+        isActiveX = true;
         try { xhr = new ActiveXObject('Msxml2.XMLHTTP'); } catch (eAx) {
           xhr = new ActiveXObject('Microsoft.XMLHTTP');
         }
       }
-      if (xhr && ('withCredentials' in xhr || !window.XDomainRequest || url.indexOf(location.host) !== -1 || url.charAt(0) === '/')) {
+      var isSameOrigin = url.charAt(0) === '/' || (window.location && window.location.host && url.indexOf(window.location.host) !== -1);
+      var canUseXhr = !!xhr && (isSameOrigin || isActiveX || !window.XDomainRequest || ('withCredentials' in xhr));
+      if (canUseXhr) {
         xhr.open('GET', url, true);
         xhr.onreadystatechange = function () {
           if (xhr.readyState === 4) {
-            if (xhr.status >= 200 && xhr.status < 300) {
+            if ((xhr.status >= 200 && xhr.status < 300) || xhr.status === 304) {
               finish(null, xhr.responseText);
             } else {
               finish(new Error('HTTP ' + xhr.status));
             }
           }
         };
-        xhr.onerror = function () {
-          finish(new Error('Network error'));
-        };
+        if (!isActiveX) {
+          try {
+            xhr.onerror = function () {
+              finish(new Error('Network error'));
+            };
+          } catch (eErr) {}
+        }
         xhr.send(null);
         return;
       }
