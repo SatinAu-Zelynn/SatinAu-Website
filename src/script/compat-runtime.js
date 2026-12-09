@@ -553,8 +553,8 @@
     el.email = function () {
       var html =
         '<p>点击下方邮箱地址联系我：</p>' +
-        '<div style="margin:8px 0;"><a class="compat-btn" href="mailto:satinau@qq.com">satinau@qq.com</a></div>' +
-        '<div style="margin:8px 0;"><a class="compat-btn" href="mailto:satinau.zelynn@gmail.com">satinau.zelynn@gmail.com</a></div>';
+        '<div style="margin:8px 0;"><a class="compat-btn" href="mailto:zelynn@satinau.cn">zelynn@satinau.cn</a></div>' +
+        '<div style="margin:8px 0;"><a class="compat-btn" href="mailto:contact@satinau.cn">contact@satinau.cn</a></div>';
       openCompatModal('邮箱联系', html);
     };
 

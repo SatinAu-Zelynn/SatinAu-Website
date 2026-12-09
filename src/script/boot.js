@@ -466,6 +466,7 @@
   var i;
 
   if (effectiveState.mode === 'compat') {
+    window.onerror = function () { return true; };
     var shivTags = ['main', 'header', 'section', 'article', 'footer', 'nav', 'aside', 'figure', 'figcaption', 'navigate-bar', 'site-footer', 'global-modal'];
     for (i = 0; i < shivTags.length; i++) {
       try {
@@ -479,7 +480,7 @@
       rootEl.className = cCls;
     }
     document.write('<link rel="stylesheet" href="/src/compat.css">');
-    document.write('<script src="/src/script/compat-runtime.js" defer="defer"><\/script>');
+    document.write('<script type="text/javascript" src="/src/script/compat-runtime.js"><\/script>');
     return;
   }
 
