@@ -804,6 +804,7 @@ function ensureLoadingOverlay() {
     if (pathname.endsWith('/GlobalModal.js') && customElements.get('global-modal')) return true;
     if (pathname.endsWith('/SettingsModal.js') && typeof window.mountSettingsToModal === 'function') return true;
     if (pathname.endsWith('/CRCMenu.js') && customElements.get('custom-right-click-menu')) return true;
+    if (pathname.endsWith('/ObjectContextMenu.js') && window.ObjectContextMenu) return true;
     if (pathname.endsWith('/CookieConsent.js') && window.cookieconsent) return true;
     return false;
   }
@@ -1002,6 +1003,9 @@ function ensureLoadingOverlay() {
     const nextNormalizedPath = normalizePathname(targetUrl.pathname);
 
     // 关闭所有打开的浮层菜单
+    if (window.ObjectContextMenu && typeof window.ObjectContextMenu.close === 'function') {
+      window.ObjectContextMenu.close(true);
+    }
     if (typeof closeMoreMenu === 'function') closeMoreMenu();
     if (typeof closeNotifyMenu === 'function') closeNotifyMenu();
     if (typeof window.closeMobileMoreMenu === 'function') window.closeMobileMoreMenu();
@@ -1403,8 +1407,16 @@ function toggleNotifyMenu() {
   }
 }
 
+function openMoreMenu() {
+  if (!moreMenuVisible) {
+    toggleMoreMenu();
+  }
+}
+
 window.closeMoreMenu = closeMoreMenu;
 window.closeNotifyMenu = closeNotifyMenu;
+window.openMoreMenu = openMoreMenu;
+window.isMoreMenuOpen = () => moreMenuVisible;
 window.toggleMoreMenu = toggleMoreMenu;
 window.toggleNotifyMenu = toggleNotifyMenu;
 
@@ -1774,7 +1786,9 @@ window.initMobileMoreMenu = function() {
       }, 400);
     }
 
+    window.openMobileMoreMenu = openMenu;
     window.closeMobileMoreMenu = closeMenu;
+    window.isMobileMoreMenuOpen = () => isMenuOpen;
 
     bottomNav.addEventListener('click', function(e) {
       const noTouchMobilePointer = window.matchMedia(

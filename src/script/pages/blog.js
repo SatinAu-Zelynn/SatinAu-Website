@@ -411,6 +411,9 @@ posts.forEach((post) => {
     if (post.cover) card.classList.add("has-cover");
     card.dataset.title = post.title; // 方便查找
     card.dataset.file = post.file;   // 保存文件名方便深度搜索
+    card.dataset.date = post.date || '';
+    card.dataset.cover = post.cover || '';
+    card._blogPost = post;
     card.href = "javascript:void(0);";
     // 构建 HTML
     let coverHtml = '';

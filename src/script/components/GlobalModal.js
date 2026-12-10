@@ -867,7 +867,7 @@ class GlobalModal extends HTMLElement {
   // ==========================================
   // 通用网页/Iframe 弹窗
   // ==========================================
-  openWeb(url, languageSelector = null, customTitle = null) {
+  openWeb(url, languageSelector = null, customTitle = null, options = {}) {
     const languageSelectorMarkup = languageSelector
       ? `
         <div class="web-modal-language">
@@ -923,11 +923,13 @@ class GlobalModal extends HTMLElement {
       ? urlObj.pathname + urlObj.search
       : urlObj.hostname + urlObj.pathname;
 
-    this.open({
+    return this.open({
       className: 'modal web-modal',
       minimizable: true,
+      startMinimized: Boolean(options && options.minimized),
       taskMeta: {
         type: 'web',
+        key: initialUrl.href,
         title: deriveTaskTitle(initialUrl, customTitle),
         subtitle: getTaskSubtitle(initialUrl)
       },

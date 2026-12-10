@@ -273,7 +273,26 @@ class CustomRightClickMenu extends HTMLElement {
         }
     }
 
+    isMobileContextMenuDisabled() {
+        return (
+            window.matchMedia('(max-width: 767px)').matches ||
+            window.matchMedia('(hover: none) and (pointer: coarse)').matches
+        );
+    }
+
     handleContextMenu(e) {
+        if (e && e.__objectMenuHandled) return;
+        if (this.isMobileContextMenuDisabled()) return;
+
+        if (
+            window.ObjectContextMenu &&
+            typeof window.ObjectContextMenu.tryHandleContextMenu === 'function' &&
+            window.ObjectContextMenu.tryHandleContextMenu(e)
+        ) {
+            this.hideMenu();
+            return;
+        }
+
         const path = e.composedPath();
         const isInsideMenu = (this.customMenu && path.includes(this.customMenu)) ||
             Array.from(this.shadowRoot.querySelectorAll('.sub-menu')).some(sm => path.includes(sm));
@@ -736,6 +755,7 @@ class CustomRightClickMenu extends HTMLElement {
         }
     }
     handleTouchEnd(e) {
+        if (this.isMobileContextMenuDisabled()) return;
         setTimeout(() => {
             const selection = window.getSelection();
             const text = selection.toString();

@@ -44,12 +44,29 @@ function getZelynnOverviewLanguage() {
   return 'zh-CN';
 }
 
-window.openZelynnOverview = function() {
+window.getZelynnOverviewUrl = function() {
   const language = getZelynnOverviewLanguage();
   const selectedOption = zelynnOverviewOptions.find(option => option.value === language);
-  document.getElementById('globalModal').openWeb(selectedOption.url, {
+  return selectedOption ? selectedOption.url : zelynnOverviewOptions[0].url;
+};
+
+window.openZelynnOverview = function(options = {}) {
+  const language = getZelynnOverviewLanguage();
+  const selectedOption = zelynnOverviewOptions.find(option => option.value === language) || zelynnOverviewOptions[0];
+  let modal = document.getElementById('globalModal') || document.querySelector('global-modal');
+  if (!modal) {
+    modal = document.createElement('global-modal');
+    modal.id = 'globalModal';
+    document.body.appendChild(modal);
+  }
+  if (options && options.trigger && typeof modal.with === 'function') {
+    modal = modal.with(options.trigger);
+  }
+  return modal.openWeb(selectedOption.url, {
     options: zelynnOverviewOptions,
     defaultValue: language
+  }, '泽凌设定总览', {
+    minimized: Boolean(options && options.minimized)
   });
 };
 

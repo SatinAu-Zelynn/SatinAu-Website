@@ -599,3 +599,22 @@ footer,
 footer a {
   color: var(--eff-muted) !important;
 }
+
+
+.object-menu-backdrop {
+  background: rgba(18, 20, 26, 0.72) !important;
+}
+
+.object-menu-panel {
+  background: var(--eff-surface) !important;
+  border: 1px solid var(--eff-border) !important;
+  color: var(--word-color) !important;
+}
+
+.object-menu-header {
+  color: var(--eff-muted) !important;
+}
+
+.object-menu-divider {
+  background: var(--eff-border) !important;
+}

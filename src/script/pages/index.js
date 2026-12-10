@@ -217,7 +217,7 @@ async function loadSteamGames(signal) {
           : '历史常玩';
 
         return `
-          <a class="activity-card steam-card contact-card" href="javascript:void(0);" data-game-index="${index}" title="${nameEscaped}">
+          <a class="activity-card steam-card contact-card" href="javascript:void(0);" data-game-index="${index}" data-url="${escapeActivityHtml(game.store_url || `https://store.steampowered.com/app/${game.appid}/`)}" data-title="${nameEscaped}" title="${nameEscaped}">
             <div class="activity-media-thumb steam-thumb">
               <img src="${escapeActivityHtml(game.header_image || '')}" alt="${nameEscaped}" loading="lazy" />
               <span class="activity-playtime-badge">${badgeText}</span>

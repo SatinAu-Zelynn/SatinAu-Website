@@ -147,3 +147,12 @@ pre,
 .gamepad-modal-footer-hint {
   background: light-dark(#f0f0f5, #2d2d30) !important;
 }
+
+
+.object-menu-backdrop {
+  background: light-dark(rgba(245, 247, 251, 0.82), rgba(14, 14, 16, 0.84)) !important;
+}
+
+.object-menu-panel {
+  background: light-dark(#ffffff, #1e1e1e) !important;
+}

@@ -408,35 +408,35 @@
   var MODERN_ASSETS = {
     'index': {
       styles: ['/src/style.css', VIEWER_CSS],
-      scripts: [VIEWER_JS, '/src/script/common.js', '/src/script/pages/index.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
+      scripts: [VIEWER_JS, '/src/script/common.js', '/src/script/pages/index.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
     },
     'blog': {
       styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/blog.js', '/src/script/components/comment.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS, HTML2CANVAS_JS]
+      scripts: ['/src/script/common.js', '/src/script/pages/blog.js', '/src/script/components/comment.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS, HTML2CANVAS_JS]
     },
     'zelynn': {
       styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/zelynn.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', VIEWER_JS]
+      scripts: ['/src/script/common.js', '/src/script/pages/zelynn.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', VIEWER_JS]
     },
     'aboutme': {
       styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/aboutme.js', '/src/script/components/comment.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS]
+      scripts: ['/src/script/common.js', '/src/script/pages/aboutme.js', '/src/script/components/comment.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS]
     },
     'moments': {
       styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/moments.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS]
+      scripts: ['/src/script/common.js', '/src/script/pages/moments.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS]
     },
     'friendlink': {
       styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/pages/friendlink.js', '/src/script/components/comment.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', JSYAML_JS]
+      scripts: ['/src/script/common.js', '/src/script/pages/friendlink.js', '/src/script/components/comment.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', JSYAML_JS]
     },
     'playlist': {
       styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/pages/playlist.js', '/src/script/components/comment.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
+      scripts: ['/src/script/common.js', '/src/script/pages/playlist.js', '/src/script/components/comment.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
     },
     '404': {
       styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
+      scripts: ['/src/script/common.js', '/src/script/components/ObjectContextMenu.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
     }
   };
 
