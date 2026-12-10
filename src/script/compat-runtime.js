@@ -235,9 +235,17 @@
       cb(new Error('JSONP timeout'));
     }, 12000);
 
+    var qIdx = url.indexOf('?');
+    var pathPart = qIdx === -1 ? url : url.substring(0, qIdx);
+    var queryPart = qIdx === -1 ? '' : url.substring(qIdx);
+    if (/[^\x21-\x7E]/.test(pathPart)) {
+      try { pathPart = encodeURI(pathPart); } catch (eUri) {}
+    }
+    var safeUrl = pathPart + queryPart;
+
     script.type = 'text/javascript';
     script.charset = 'utf-8';
-    script.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'jsonp=' + cbName;
+    script.src = safeUrl + (safeUrl.indexOf('?') === -1 ? '?' : '&') + 'jsonp=' + cbName;
     if (head) {
       head.appendChild(script);
     } else {
@@ -347,7 +355,7 @@
     banner.innerHTML =
       '<div class="compat-upgrade-banner-inner">' +
         '<span class="compat-upgrade-title">兼容模式运行中</span>' +
-        '<span>当前浏览器版本较低，已自动开启兼容模式以保证内容完整浏览。建议升级浏览器或更换设备以获得最佳体验。</span>' +
+        '<span>当前浏览器不受支持，已强制启用兼容模式以保证内容完整浏览。建议升级浏览器或更换设备以获得最佳体验。</span>' +
         '<a class="compat-notify-link" href="https://support.satinau.cn/website/compatibility.html" target="_blank">查看兼容性详情</a>' +
       '</div>';
 
@@ -417,7 +425,7 @@
     var currentCdn = readStore(CDN_SOURCE_KEY) || 'auto';
 
     var compatDesc = forcedCompat
-      ? '当前浏览器低于最低兼容基线，已自动强制开启兼容模式'
+      ? '当前浏览器不受支持，已强制启用兼容模式'
       : (browserTier === 'performance'
         ? '当前浏览器支持性能模式（效率档）与兼容模式，可切换后刷新生效'
         : '当前浏览器支持完整、性能、兼容全部模式，切换后将刷新生效');
@@ -485,7 +493,7 @@
       '</div>' +
       '<div class="compat-setting-row">' +
         '<a class="compat-btn" href="https://support.satinau.cn/website/" target="_blank">帮助中心</a>' +
-        '<a class="compat-btn" href="/pages/agreement.html">用户协议</a>' +
+        '<a class="compat-btn" href="https://support.satinau.cn/website/agreement.html" target="_blank" rel="noopener noreferrer">用户协议</a>' +
         '<a class="compat-btn" href="https://support.satinau.cn/website/compatibility.html" target="_blank">浏览器兼容性检测</a>' +
         '<button type="button" class="compat-btn" id="compatResetSettingsBtn">恢复默认设置</button>' +
       '</div>';
@@ -723,7 +731,7 @@
           '<br>' +
           '<span>&copy;</span> 2025-2026 缎金SatinAu. 保留所有权利 ' +
           '<span class="footer-links">' +
-            '<a href="/pages/agreement.html" target="_blank">用户协议</a>' +
+            '<a href="https://support.satinau.cn/website/agreement.html" target="_blank" rel="noopener noreferrer">用户协议</a>' +
             '<a href="https://support.satinau.cn/website/" target="_blank" rel="noopener noreferrer">帮助中心</a>' +
             '<a href="https://github.com/SatinAu-Zelynn/SatinAu-Website-Classic/issues/new" target="_blank">问题反馈</a>' +
           '</span>' +
@@ -1034,7 +1042,7 @@
       if (postContent) postContent.innerHTML = '<p>正在加载文章内容...</p>';
       if (window.scrollTo) window.scrollTo(0, 0);
 
-      xhrGet('/blog/' + post.file, function (err, md) {
+      xhrGet('/blog/' + encodeURIComponent(post.file), function (err, md) {
         if (err) {
           if (postContent) postContent.innerHTML = '<p>文章加载失败，请稍后重试。</p>';
           return;

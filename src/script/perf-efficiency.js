@@ -169,7 +169,7 @@
       '<div class="notify-content">' +
         '<div class="notify-title">性能模式（效率档）运行中</div>' +
         '<div class="notify-body">' +
-          '当前浏览器内核版本较旧，已自动切换为效率档以保证流畅浏览。建议升级浏览器以体验完整模式。' +
+          '当前浏览器内核版本较旧，已强制启用性能模式（效率档）以保证流畅浏览。建议升级浏览器以体验完整模式。' +
           '<a class="compat-notify-link" href="https://support.satinau.cn/website/compatibility.html" target="_blank" rel="noopener noreferrer">查看兼容性详情</a>' +
         '</div>' +
       '</div>';

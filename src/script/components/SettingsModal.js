@@ -258,7 +258,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
             用户协议与隐私说明
             <span class="tooltip">关于隐私政策、第三方服务及开源致谢的说明</span>
           </label>
-          <button class="more-btn" onclick="window.open('/pages/agreement.html', '_blank')" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
+          <button class="more-btn" onclick="window.open('https://support.satinau.cn/website/agreement.html', '_blank', 'noopener,noreferrer')" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
             查看详情
           </button>
         </div>
@@ -351,7 +351,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
     perfTierSub.style.display = currentSiteMode === 'performance' ? '' : 'none';
   }
   if (compatTooltipEl && compatInfo.tier === 'performance') {
-    compatTooltipEl.textContent = '当前浏览器内核版本较旧，不支持完整模式，已自动启用性能模式';
+    compatTooltipEl.textContent = '当前浏览器内核版本较旧，不支持完整模式，已强制启用性能模式';
   }
   if (perfTooltipEl && compatInfo.tier === 'performance') {
     perfTooltipEl.textContent = '当前浏览器内核不支持视觉档所需的新特性，已自动锁定为效率档';

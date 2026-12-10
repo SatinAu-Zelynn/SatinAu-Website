@@ -890,8 +890,8 @@ class GlobalModal extends HTMLElement {
     const deriveTaskTitle = (urlObj, explicitTitle = null) => {
       if (explicitTitle && String(explicitTitle).trim()) return String(explicitTitle).trim();
       const pathMap = {
-        '/pages/agreement.html': '用户协议',
-        '/pages/help/agreement.html': '用户协议',
+        '/website/agreement.html': '用户协议与隐私说明',
+        '/agreement': '用户协议与隐私说明',
         '/pages/help/privacy.html': '隐私政策',
         '/pages/help/compatibility.html': '兼容性报告',
         '/website/compatibility.html': '兼容性报告',

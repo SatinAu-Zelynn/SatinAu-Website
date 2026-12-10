@@ -803,8 +803,7 @@ html.compat-dark #postView .post-date {
 }
 
 .md-body,
-.md-article,
-.agreement-content {
+.md-article {
   background-color: #ffffff;
   border: 1px solid #e2e6ef;
   border-radius: 16px;
@@ -814,8 +813,7 @@ html.compat-dark #postView .post-date {
 }
 
 html.compat-dark .md-body,
-html.compat-dark .md-article,
-html.compat-dark .agreement-content {
+html.compat-dark .md-article {
   background-color: #1e1e1e;
   border-color: #38383a;
 }

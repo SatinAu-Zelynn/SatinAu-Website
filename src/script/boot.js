@@ -139,8 +139,13 @@
       m = ua.match(/OPR\/(\d+(?:\.\d+)?)/i);
       browser = { name: 'opera', version: parseVersionNumber(m && m[1]) };
     } else if (/SamsungBrowser\/\d+/i.test(ua)) {
-      m = ua.match(/SamsungBrowser\/(\d+(?:\.\d+)?)/i);
-      browser = { name: 'samsung', version: parseVersionNumber(m && m[1]) };
+      var mChromeSam = ua.match(/Chrome\/(\d+(?:\.\d+)?)/i);
+      if (mChromeSam) {
+        browser = { name: 'chrome', version: parseVersionNumber(mChromeSam[1]) };
+      } else {
+        m = ua.match(/SamsungBrowser\/(\d+(?:\.\d+)?)/i);
+        browser = { name: 'samsung', version: parseVersionNumber(m && m[1]) };
+      }
     } else if (/Firefox\/\d+/i.test(ua)) {
       m = ua.match(/Firefox\/(\d+(?:\.\d+)?)/i);
       browser = { name: 'firefox', version: parseVersionNumber(m && m[1]) };
@@ -328,7 +333,7 @@
 
     if (browserCompatInfo.tier === 'compat' && targetMode !== 'compat') {
       if (typeof window.showToast === 'function') {
-        window.showToast('当前浏览器低于最低兼容基线，已强制开启兼容模式');
+        window.showToast('当前浏览器不受支持，已强制启用兼容模式');
       }
       return false;
     }
@@ -428,10 +433,6 @@
     'playlist': {
       styles: ['/src/style.css'],
       scripts: ['/src/script/common.js', '/src/script/pages/playlist.js', '/src/script/components/comment.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
-    },
-    'agreement': {
-      styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/components/CRCMenu.js', '/src/script/components/GlobalModal.js']
     },
     '404': {
       styles: ['/src/style.css'],

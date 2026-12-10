@@ -475,8 +475,8 @@ function showToast(msg) {
 
   function shouldExcludeElement(el) {
     if (!el || !(el instanceof HTMLElement)) return true;
-    // 排除首页大标题与首屏简介、关于我粘性开场、博客正文/Markdown正文、协议正文及各类弹窗内部
-    if (el.closest('.intro-screen, #scroll-sequence, #postView, .md-article, .md-body, .agreement-content, .modal')) {
+    // 排除首页大标题与首屏简介、关于我粘性开场、博客正文/Markdown正文及各类弹窗内部
+    if (el.closest('.intro-screen, #scroll-sequence, #postView, .md-article, .md-body, .modal')) {
       return true;
     }
     // 排除用于对齐占位的透明不可见元素（例如泽凌页面的透明占位文字）

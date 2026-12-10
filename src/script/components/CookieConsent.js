@@ -50,7 +50,7 @@ if("object"!=typeof window.cookieconsent||null===window.cookieconsent||!("cookie
       page_refresh_confirmation_buttons: false,
       user_consent_saved_on_page_load: true,
       website_name: "缎金SatinAu",
-      website_privacy_policy_url: "https://satinau.cn/pages/agreement",
+      website_privacy_policy_url: "https://support.satinau.cn/website/agreement.html",
       callbacks: {
         user_consent_saved: function(acceptedLevels) {
           checkAndHandleConsent(acceptedLevels);
