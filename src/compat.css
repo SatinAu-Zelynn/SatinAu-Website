@@ -170,6 +170,12 @@ html.compat-dark .logo-light {
 html.compat-dark .logo-dark {
   display: block;
 }
+.hero-logo {
+  color: #000000;
+}
+html.compat-dark .hero-logo {
+  color: #ffffff;
+}
 
 /* ========== 常驻升级提示横幅（低于基线浏览器） ========== */
 .compat-upgrade-banner {
@@ -299,6 +305,14 @@ main.page header {
 .title-row img {
   max-height: 82px;
   width: auto;
+  margin: 0 auto;
+}
+
+.title-row .hero-logo {
+  display: block;
+  width: 308px;
+  max-width: 92%;
+  height: 82px;
   margin: 0 auto;
 }
 

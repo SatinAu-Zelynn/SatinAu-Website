@@ -223,7 +223,7 @@
 
     isDisabledTarget(rawTarget) {
       if (!rawTarget || !(rawTarget instanceof Element)) return false;
-      return Boolean(rawTarget.closest('body#index-page .intro-screen header img, .logo-light, .logo-dark'));
+      return Boolean(rawTarget.closest('body#index-page .intro-screen header img, body#index-page .intro-screen header svg, .hero-logo, .logo-light, .logo-dark'));
     }
 
     resolveTarget(rawTarget) {

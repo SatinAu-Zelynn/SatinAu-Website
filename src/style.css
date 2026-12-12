@@ -288,12 +288,221 @@ body#index-page header {
 .title-row {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   margin-top: 30px;
 
   img {
     max-height: 100px;
     width: auto;
+  }
+
+  .hero-logo {
+    display: block;
+    width: min(375px, 90vw);
+    height: auto;
+    aspect-ratio: 1500 / 400;
+    overflow: visible;
+    color: #000;
+    user-select: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-logo { color: #fff; }
+}
+:root[data-theme="dark"] .hero-logo { color: #fff; }
+
+/* ========== 首页全异步 Hero 编排动画 ========== */
+@keyframes heroStageSettle {
+  from { transform: scale(0.965); }
+  to { transform: scale(1); }
+}
+
+@keyframes heroFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes heroAuKeystone {
+  from { transform: translate(-14px, 24px) scale(0.84); }
+  to { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes heroMarkGlide {
+  from { transform: translate(var(--m-tx, 0px), var(--m-ty, 0px)) scale(0.88); }
+  to { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes heroWedgeBloom {
+  from { transform: rotate(var(--w-rot, 0deg)) scale(0.72); }
+  to { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes heroClipWipeY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes heroClipWipeX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes heroZhGlide {
+  from { transform: translate(var(--zh-tx, 0px), var(--zh-ty, 0px)); }
+  to { transform: translate(0, 0); }
+}
+
+@keyframes heroEnItalicWave {
+  from { transform: translate(-16px, 22px) skewX(-6deg) scale(0.92); }
+  to { transform: translate(0, 0) skewX(0deg) scale(1); }
+}
+
+@keyframes heroMottoStage {
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes heroMottoFlow {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(18px) scale(0.984);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.disable-animation) body#index-page .intro-screen header {
+    opacity: 1;
+    animation: heroStageSettle 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  :root:not(.disable-animation) .hero-logo {
+    --hero-spring: linear(0, 0.012 1.8%, 0.05 3.8%, 0.198 7.9%, 0.652 16.5%, 0.908 22.8%, 1.022 27.6%, 1.066 31.8%, 1.076 35.2%, 1.065 39.4%, 1.021 48.2%, 0.996 56.5%, 0.992 63%, 1);
+  }
+
+  /* Act I: 中心主轴 Au-A 与嵌套 DunAu 字母 (0.08s - 1.55s) */
+  :root:not(.disable-animation) #mark-au-a {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation:
+      heroAuKeystone 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both,
+      heroFadeIn 0.62s ease-out 0.08s both;
+    animation-timing-function: var(--hero-spring), ease-out;
+  }
+
+  :root:not(.disable-animation) #mark-dun-u { --m-tx: 10px; --m-ty: 4px; --m-delay: 0.34s; }
+  :root:not(.disable-animation) #mark-dun-n { --m-tx: -12px; --m-ty: 4px; --m-delay: 0.43s; }
+  :root:not(.disable-animation) #mark-dun-d { --m-tx: 16px; --m-ty: 0px; --m-delay: 0.52s; }
+  :root:not(.disable-animation) #mark-au-u  { --m-tx: -8px; --m-ty: -10px; --m-delay: 0.61s; }
+
+  :root:not(.disable-animation) #mark-dun-u,
+  :root:not(.disable-animation) #mark-dun-n,
+  :root:not(.disable-animation) #mark-dun-d,
+  :root:not(.disable-animation) #mark-au-u {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation:
+      heroMarkGlide 0.92s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay) both,
+      heroFadeIn 0.54s ease-out var(--m-delay) both;
+  }
+
+  /* Act II: 17 个 UN SDG 扇区由左中赤道向外双向异步绽放 (0.28s - 2.15s) */
+  :root:not(.disable-animation) .sdg-wedge {
+    --w-delay: calc(0.28s + var(--w-order, 0) * 0.088s);
+    transform-box: view-box;
+    transform-origin: 710.5px 199.5px;
+    animation:
+      heroWedgeBloom 1.12s cubic-bezier(0.22, 1, 0.36, 1) var(--w-delay) both,
+      heroFadeIn 0.56s ease-out var(--w-delay) both;
+    animation-timing-function: var(--hero-spring), ease-out;
+  }
+
+  /* Act III: 左侧中文「缎金」笔画裁切书写 + 轻移交织进入 (0.46s - 1.98s) */
+  :root:not(.disable-animation) .zh-clip-down {
+    transform-box: fill-box;
+    transform-origin: top center;
+    animation: heroClipWipeY 0.88s cubic-bezier(0.22, 1, 0.36, 1) var(--zh-delay, 0.46s) both;
+  }
+
+  :root:not(.disable-animation) .zh-clip-right {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: heroClipWipeX 0.88s cubic-bezier(0.22, 1, 0.36, 1) var(--zh-delay, 0.46s) both;
+  }
+
+  :root:not(.disable-animation) .zh-duan-si-clip   { --zh-delay: 0.46s; }
+  :root:not(.disable-animation) .zh-duan-left-clip { --zh-delay: 0.60s; }
+  :root:not(.disable-animation) .zh-jin-roof-clip  { --zh-delay: 0.68s; }
+  :root:not(.disable-animation) .zh-duan-ji-clip   { --zh-delay: 0.76s; }
+  :root:not(.disable-animation) .zh-jin-body-clip  { --zh-delay: 0.86s; }
+  :root:not(.disable-animation) .zh-duan-you-clip  { --zh-delay: 0.95s; }
+  :root:not(.disable-animation) .zh-jin-base-clip  { --zh-delay: 1.06s; }
+
+  :root:not(.disable-animation) #zh-duan-si   { --zh-delay: 0.46s; --zh-tx: 6px;  --zh-ty: -8px; }
+  :root:not(.disable-animation) #zh-duan-left { --zh-delay: 0.60s; --zh-tx: 0px;  --zh-ty: -10px; }
+  :root:not(.disable-animation) #zh-jin-roof  { --zh-delay: 0.68s; --zh-tx: 0px;  --zh-ty: -10px; }
+  :root:not(.disable-animation) #zh-duan-ji   { --zh-delay: 0.76s; --zh-tx: -8px; --zh-ty: 0px; }
+  :root:not(.disable-animation) #zh-jin-body  { --zh-delay: 0.86s; --zh-tx: 0px;  --zh-ty: -8px; }
+  :root:not(.disable-animation) #zh-duan-you  { --zh-delay: 0.95s; --zh-tx: -6px; --zh-ty: -6px; }
+  :root:not(.disable-animation) #zh-jin-base  { --zh-delay: 1.06s; --zh-tx: -12px;--zh-ty: 0px; }
+
+  :root:not(.disable-animation) #hero-zh > path {
+    animation:
+      heroZhGlide 0.92s cubic-bezier(0.22, 1, 0.36, 1) var(--zh-delay) both,
+      heroFadeIn 0.44s ease-out var(--zh-delay) both;
+  }
+
+  /* Act IV: 右侧英文「SATINAU」斜切流光异步浪潮 (0.75s - 2.37s) */
+  :root:not(.disable-animation) #hero-en > path {
+    transform-box: fill-box;
+    transform-origin: bottom left;
+    animation:
+      heroEnItalicWave 0.96s cubic-bezier(0.22, 1, 0.36, 1) both,
+      heroFadeIn 0.54s ease-out both;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    :root:not(.disable-animation) #hero-en > path {
+      animation-delay: calc(0.64s + sibling-index() * 0.11s);
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    :root:not(.disable-animation) #hero-en > path:nth-child(1) { animation-delay: 0.75s; }
+    :root:not(.disable-animation) #hero-en > path:nth-child(2) { animation-delay: 0.86s; }
+    :root:not(.disable-animation) #hero-en > path:nth-child(3) { animation-delay: 0.97s; }
+    :root:not(.disable-animation) #hero-en > path:nth-child(4) { animation-delay: 1.08s; }
+    :root:not(.disable-animation) #hero-en > path:nth-child(5) { animation-delay: 1.19s; }
+    :root:not(.disable-animation) #hero-en > path:nth-child(6) { animation-delay: 1.30s; }
+    :root:not(.disable-animation) #hero-en > path:nth-child(7) { animation-delay: 1.41s; }
+  }
+
+  /* Act V: 首屏简介文字与上方矢量动效无缝衔接流式浮现 (0.85s - 3.25s) */
+  :root:not(.disable-animation) body#index-page .intro-screen .hero-motto {
+    animation: heroMottoStage 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.85s both;
+  }
+
+  :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p {
+    animation: heroMottoFlow 1.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p {
+      animation-delay: calc(0.84s + sibling-index() * 0.24s);
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p:nth-child(1) { animation-delay: 1.08s; }
+    :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p:nth-child(2) { animation-delay: 1.32s; }
+    :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p:nth-child(3) { animation-delay: 1.56s; }
   }
 }
 
@@ -327,6 +536,11 @@ body#index-page header {
   flex: 0 0 auto;
 }
 
+body#index-page .intro-screen section p {
+  font-family: MiSans, sans-serif;
+  font-weight: 500;
+}
+
 /* ========== Section 通用 ========== */
 section {
   padding: 30px;
@@ -341,14 +555,7 @@ section {
   }
 }
 
-/* 首页首屏简介文字：保持原有递增延迟淡入动画不动 */
-body#index-page .intro-screen section p {
-  font-family: MiSans, sans-serif;
-  font-weight: 500;
-  opacity: 0;
-  animation: blurFadeUp 1.2s ease forwards;
-  animation-delay: calc(1.7s + sibling-index() * 0.3s);
-}
+/* @keyframes blurFadeUp 保留供全站其他组件复用 */
 
 @keyframes blurFadeUp {
   from {
@@ -380,6 +587,10 @@ h2 {
   
   .title-row img {
     max-height: 80px;
+  }
+
+  .title-row .hero-logo {
+    width: min(300px, 88vw);
   }
 }
 
@@ -8332,7 +8543,8 @@ html.gamepad-active .gamepad-hud {
   }
 }
 
-body#index-page .intro-screen header img {
+body#index-page .intro-screen header img,
+body#index-page .intro-screen header svg {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
   user-select: none;
