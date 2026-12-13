@@ -261,27 +261,50 @@ body {
 }
 
 /* ========== Header ========== */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 header {
   text-align: center;
   padding: 100px 20px 60px;
-  animation: blurScaleIn 1.2s ease-out forwards;
+  animation: blurScaleIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   opacity: 0;
+}
+
+header .greeting {
+  animation: blurFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 body#index-page header {
   animation: blurScaleIn 2s ease-out forwards;
 }
 
+/* 加载中或页面退场时暂停普通页标题入场动画，待加载遮罩完全退场后再播放 */
+:root:not(.disable-animation) body.is-page-loading main.page > header:not(.hero-bypass),
+:root:not(.disable-animation) body.is-page-loading .intro-screen > header {
+  opacity: 0 !important;
+  filter: blur(10px);
+  transform: scale(0.88) translateY(12px);
+  animation: none !important;
+}
+
+:root:not(.disable-animation) body.is-page-loading main.page > header .greeting {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
 @keyframes blurScaleIn {
   from {
     opacity: 0;
     filter: blur(10px); /* 初始模糊 */
-    transform: scale(0.8); /* 初始缩小 */
+    transform: scale(0.88) translateY(12px); /* 初始缩小并微沉 */
   }
   to {
     opacity: 1;
     filter: blur(0); /* 结束时清晰 */
-    transform: scale(1); /* 结束时原大小 */
+    transform: scale(1) translateY(0); /* 结束时原大小 */
   }
 }
 
@@ -503,6 +526,20 @@ body#index-page header {
     :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p:nth-child(1) { animation-delay: 1.08s; }
     :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p:nth-child(2) { animation-delay: 1.32s; }
     :root:not(.disable-animation) body#index-page .intro-screen .hero-motto p:nth-child(3) { animation-delay: 1.56s; }
+  }
+
+  /* 首页在加载遮罩未退场前保持 Hero 矢量元素与格言待命，避免遮罩背后偷跑动画 */
+  :root:not(.disable-animation) body#index-page.is-page-loading .intro-screen header,
+  :root:not(.disable-animation) body#index-page.is-page-loading .hero-logo path,
+  :root:not(.disable-animation) body#index-page.is-page-loading .intro-screen .hero-motto,
+  :root:not(.disable-animation) body#index-page.is-page-loading .intro-screen .hero-motto p {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  :root:not(.disable-animation) body#index-page.is-page-loading .hero-logo .zh-clip-down,
+  :root:not(.disable-animation) body#index-page.is-page-loading .hero-logo .zh-clip-right {
+    animation: none !important;
   }
 }
 
@@ -2707,6 +2744,51 @@ html:has(body#blog-page) {
   transform: translateY(20px);
 }
 
+:root:not(.disable-animation) body.is-page-loading .md-article:not(.hero-enter) > .post-meta > :not(#backToList):not(.post-top-actions),
+:root:not(.disable-animation) body.is-page-loading .md-article:not(.hero-enter) > .md-body,
+:root:not(.disable-animation) body.is-page-loading .md-article:not(.hero-enter) > #postError {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* 关于我粘性首屏入场门控 */
+#scroll-sequence .sticky-stage {
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root:not(.disable-animation) body.is-page-loading #scroll-sequence .sticky-stage {
+  opacity: 0;
+  transform: scale(0.96) translateY(18px);
+  filter: blur(10px);
+}
+
+/* ===== 页面切换连贯出场动画 ===== */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.disable-animation) body.is-page-exiting main.page,
+  :root:not(.disable-animation) body.is-page-exiting #scroll-sequence {
+    opacity: 0 !important;
+    transform: translate3d(0, -18px, 0) scale(0.975);
+    filter: blur(10px);
+    pointer-events: none !important;
+    transition:
+      opacity 0.28s cubic-bezier(0.32, 0, 0.67, 0),
+      transform 0.32s cubic-bezier(0.32, 0, 0.67, 0),
+      filter 0.28s cubic-bezier(0.32, 0, 0.67, 0) !important;
+    transform-origin: center calc(50vh + var(--exit-scroll-y, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-page-exiting main.page,
+  body.is-page-exiting #scroll-sequence {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.2s ease !important;
+  }
+}
+
 /* ===== 加载动画 ===== */
 .loading-overlay {
   position: fixed;
@@ -2720,11 +2802,25 @@ html:has(body#blog-page) {
   z-index: 2000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  will-change: opacity;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   &.show {
     opacity: 1;
     pointer-events: auto;
   }
+}
+
+.loading-overlay .spinner {
+  opacity: 0;
+  transform: scale(0.84);
+  will-change: transform, opacity;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loading-overlay.show .spinner {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .spinner {
@@ -3527,7 +3623,6 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 /* ========== 评论区样式 ========== */
 .comments-section {
   margin-top: 60px;
-  animation: blurFadeUp 0.8s ease forwards;
 }
 
 .comments-title {
@@ -4269,6 +4364,10 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   
   /* 进场动画 */
   animation: blurFadeUp 0.8s ease forwards;
+}
+
+.post-actions-panel.scroll-anim-item {
+  animation: none;
 }
 
 /* 单个操作项容器 (垂直排列) */
@@ -8534,6 +8633,10 @@ html.gamepad-active .gamepad-hud {
 }
 
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .desktop-only-setting {
+    display: none !important;
+  }
+
   .contact-card,
   .moment-card,
   .qzone-card,

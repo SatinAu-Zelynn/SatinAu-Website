@@ -134,6 +134,7 @@ body {
 }
 
 header,
+header .greeting,
 body#index-page header,
 body#index-page .intro-screen section p,
 .scroll-anim-item {

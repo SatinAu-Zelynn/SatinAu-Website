@@ -197,6 +197,8 @@
       this.touchStartX = 0;
       this.touchStartY = 0;
       this.suppressClickUntil = 0;
+      this.ignoreContextMenuUntil = 0;
+      this.openedByCurrentTouch = false;
       this.didLockScroll = false;
       this.prevHtmlOverflow = '';
       this.prevHtmlOverscroll = '';
@@ -319,8 +321,27 @@
       }
     }
 
+    isCustomMenuEnabled() {
+      if (isMobileDevice()) return true;
+      if (typeof window.getCustomMenuSetting === 'function') {
+        return window.getCustomMenuSetting();
+      }
+      const setting = localStorage.getItem('setting_custom_context_menu_enabled');
+      return setting === null ? true : setting === 'true';
+    }
+
     tryHandleContextMenu(e) {
       if (!e || e.__objectMenuHandled) return Boolean(e && e.__objectMenuHandled);
+
+      if (this.state) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.__objectMenuHandled = true;
+        if (Date.now() >= this.ignoreContextMenuUntil) {
+          this.close(false);
+        }
+        return true;
+      }
 
       // 首页头图禁用任何右键操作（含默认菜单与桌面自定义右键菜单）
       if (this.isDisabledTarget(e.target)) {
@@ -332,6 +353,10 @@
           crcm.hideMenu();
         }
         return true;
+      }
+
+      if (!isMobileDevice() && !this.isCustomMenuEnabled()) {
+        return false;
       }
 
       const targetInfo = this.resolveTarget(e.target);
@@ -352,17 +377,13 @@
         return true;
       }
 
-      this.openForTarget(targetInfo);
+      this.openForTarget(targetInfo, { anchorX: e.clientX });
       return true;
     }
 
     _onContextMenu(e) {
       if (e.__objectMenuHandled) return;
-      const handled = this.tryHandleContextMenu(e);
-      if (!handled && isMobileDevice()) {
-        // 移动端彻底禁用原生与旧版右键菜单（仅保留对象长按逻辑）
-        e.preventDefault();
-      }
+      this.tryHandleContextMenu(e);
     }
 
     _onTouchStart(e) {
@@ -399,6 +420,8 @@
         this._clearPressingClass();
         this.longPressTimer = null;
         this.suppressClickUntil = Date.now() + 500;
+        this.openedByCurrentTouch = true;
+        this.ignoreContextMenuUntil = Date.now() + 800;
         if (navigator.vibrate) {
           try { navigator.vibrate(16); } catch (err) {}
         }
@@ -406,7 +429,7 @@
         if (targetInfo.type === 'navbar') {
           this.openNavbarMoreMenu();
         } else {
-          this.openForTarget(targetInfo);
+          this.openForTarget(targetInfo, { anchorX: this.touchStartX });
         }
       }, 440);
     }
@@ -423,10 +446,18 @@
 
     _onTouchEnd() {
       this._clearLongPress();
+      if (this.openedByCurrentTouch) {
+        this.ignoreContextMenuUntil = Math.max(this.ignoreContextMenuUntil, Date.now() + 350);
+        this.openedByCurrentTouch = false;
+      }
     }
 
     _onTouchCancel() {
       this._clearLongPress();
+      if (this.openedByCurrentTouch) {
+        this.ignoreContextMenuUntil = Math.max(this.ignoreContextMenuUntil, Date.now() + 350);
+        this.openedByCurrentTouch = false;
+      }
     }
 
     _onDocumentClickCapture(e) {
@@ -942,7 +973,7 @@
       this.didLockScroll = false;
     }
 
-    openForTarget(targetInfo) {
+    openForTarget(targetInfo, options = {}) {
       if (this.state) {
         this.close(true);
       }
@@ -1036,13 +1067,18 @@
       let menuTop = preferBelow ? spotFinalBottom + gap : spotFinalTop - menuH - gap;
       menuTop = Math.min(Math.max(safeMargin, menuTop), vh - menuH - safeMargin);
 
-      let menuLeft = spotFinalLeft;
-      if (isMobileDevice() && scaledW < menuW) {
-        menuLeft = targetCenterX - menuW / 2;
+      const rawPointerX = Number.isFinite(options.anchorX) ? options.anchorX + shiftX : targetCenterX;
+      const clampedAnchorX = Math.min(Math.max(rawPointerX, spotFinalLeft), spotFinalLeft + scaledW);
+      const minMenuLeft = Math.max(safeMargin, spotFinalLeft);
+      const maxMenuLeft = Math.min(vw - menuW - safeMargin, spotFinalLeft + scaledW - menuW);
+      let menuLeft;
+      if (maxMenuLeft >= minMenuLeft) {
+        menuLeft = Math.min(Math.max(minMenuLeft, clampedAnchorX - menuW / 2), maxMenuLeft);
+      } else {
+        menuLeft = Math.min(Math.max(safeMargin, targetCenterX - menuW / 2), vw - menuW - safeMargin);
       }
-      menuLeft = Math.min(Math.max(safeMargin, menuLeft), vw - menuW - safeMargin);
 
-      const originX = Math.min(Math.max(16, targetCenterX - menuLeft), menuW - 16);
+      const originX = Math.min(Math.max(16, clampedAnchorX - menuLeft), menuW - 16);
       const originY = preferBelow ? '0px' : `${menuH}px`;
       panel.style.left = `${menuLeft}px`;
       panel.style.top = `${menuTop}px`;

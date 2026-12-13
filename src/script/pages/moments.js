@@ -172,6 +172,18 @@ window.cleanupMomentsPage = function() {
 
 window.initMomentsPage = function() {
     window.cleanupMomentsPage();
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const momentsList = document.getElementById('momentsList');
+    const statusMsg = document.getElementById('statusMsg');
+    if (!momentsList) return;
+
+    window.__pageClaimedLoading = true;
+    if (typeof window.showPageLoading === 'function') {
+        window.showPageLoading();
+    } else if (loadingOverlay) {
+        loadingOverlay.classList.add('show');
+    }
+
     // 获取动态数据，统一接入 CDN 切换机制
     const momentsFetch = typeof fetchCdn === 'function' ? fetchCdn : fetch;
     const momentsUrl = typeof fetchCdn === 'function' ? '/data/moments.json' : `${getCdnBaseUrl()}/data/moments.json`;
@@ -183,7 +195,11 @@ window.initMomentsPage = function() {
     })
     .then(data => {
         // 隐藏全屏加载动画
-        if (loadingOverlay) loadingOverlay.classList.remove('show');
+        if (typeof window.hidePageLoading === 'function') {
+            window.hidePageLoading();
+        } else if (loadingOverlay) {
+            loadingOverlay.classList.remove('show');
+        }
         if (!momentsList.isConnected) return;
         
         if (!data || data.length === 0) {
@@ -196,7 +212,11 @@ window.initMomentsPage = function() {
     })
     .catch(err => {
         console.error('加载动态失败:', err);
-        if (loadingOverlay) loadingOverlay.classList.remove('show');
+        if (typeof window.hidePageLoading === 'function') {
+            window.hidePageLoading();
+        } else if (loadingOverlay) {
+            loadingOverlay.classList.remove('show');
+        }
         if (statusMsg && statusMsg.isConnected) {
             statusMsg.innerHTML = `加载失败，请<a href="javascript:location.reload()" style="color:var(--primary-color)">刷新</a>重试`;
         }

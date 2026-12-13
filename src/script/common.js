@@ -444,6 +444,209 @@ function showToast(msg) {
   }
 }
 
+/* ========== 页面加载遮罩与转场门控控制器 ========== */
+function ensureLoadingOverlay() {
+  let loader = document.getElementById("loadingOverlay");
+  if (!loader) {
+    loader = document.createElement("div");
+    loader.id = "loadingOverlay";
+    loader.className = "loading-overlay";
+    loader.innerHTML = '<div class="spinner"></div>';
+    document.body.appendChild(loader);
+  }
+  return loader;
+}
+
+const PageTransitionGate = (function createPageTransitionGate() {
+  let pageReadyForEntrance = false;
+  let overlayObserver = null;
+  let observedLoader = null;
+  let hideTimer = null;
+  let hideTransitionHandler = null;
+  let overlaySeq = 0;
+  let wasShown = false;
+  const entranceListeners = new Set();
+
+  function isMotionDisabled() {
+    return (
+      document.documentElement.classList.contains('disable-animation') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  function clearHideListeners() {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    if (hideTransitionHandler && observedLoader) {
+      observedLoader.removeEventListener('transitionend', hideTransitionHandler);
+      hideTransitionHandler = null;
+    }
+  }
+
+  function markLoadingActive() {
+    clearHideListeners();
+    window.__pageClaimedLoading = true;
+    pageReadyForEntrance = false;
+    if (document.body && !isMotionDisabled()) {
+      document.body.classList.add('is-page-loading');
+    }
+  }
+
+  function releasePageEntrance() {
+    clearHideListeners();
+    if (document.body && document.body.classList.contains('is-page-exiting')) {
+      return;
+    }
+    if (document.body) {
+      document.body.classList.remove('is-page-loading');
+    }
+    if (pageReadyForEntrance) return;
+    pageReadyForEntrance = true;
+    entranceListeners.forEach(fn => {
+      try { fn(); } catch (e) {}
+    });
+  }
+
+  function waitForOverlayFadeOut(loader, seq) {
+    return new Promise((resolve) => {
+      clearHideListeners();
+      if (!loader || isMotionDisabled()) {
+        if (seq === undefined || seq === overlaySeq) {
+          releasePageEntrance();
+        }
+        resolve();
+        return;
+      }
+
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearHideListeners();
+        if ((seq === undefined || seq === overlaySeq) && !loader.classList.contains('show')) {
+          releasePageEntrance();
+        }
+        resolve();
+      };
+
+      hideTransitionHandler = (e) => {
+        if (e.target === loader && e.propertyName === 'opacity') {
+          done();
+        }
+      };
+      loader.addEventListener('transitionend', hideTransitionHandler);
+      hideTimer = setTimeout(done, 380);
+    });
+  }
+
+  function observeLoadingOverlay() {
+    const loader = document.getElementById('loadingOverlay');
+    if (!loader) return null;
+    if (observedLoader === loader && overlayObserver) {
+      return loader;
+    }
+    if (overlayObserver) {
+      overlayObserver.disconnect();
+    }
+    observedLoader = loader;
+
+    wasShown = loader.classList.contains('show');
+    if (wasShown) {
+      markLoadingActive();
+    }
+
+    overlayObserver = new MutationObserver(() => {
+      const isShown = loader.classList.contains('show');
+      if (isShown && !wasShown) {
+        wasShown = true;
+        overlaySeq += 1;
+        markLoadingActive();
+      } else if (!isShown && wasShown) {
+        wasShown = false;
+        const mySeq = ++overlaySeq;
+        waitForOverlayFadeOut(loader, mySeq);
+      }
+    });
+    overlayObserver.observe(loader, { attributes: true, attributeFilter: ['class'] });
+    return loader;
+  }
+
+  function showPageLoading() {
+    const existed = !!document.getElementById('loadingOverlay');
+    const loader = ensureLoadingOverlay();
+    observeLoadingOverlay();
+    overlaySeq += 1;
+    wasShown = true;
+    markLoadingActive();
+    if (!existed) {
+      void loader.offsetWidth;
+    }
+    loader.classList.add('show');
+    return loader;
+  }
+
+  function hidePageLoading() {
+    const loader = document.getElementById('loadingOverlay');
+    if (!loader) {
+      releasePageEntrance();
+      return Promise.resolve();
+    }
+    observeLoadingOverlay();
+    if (!loader.classList.contains('show')) {
+      if (!wasShown && !hideTimer) {
+        releasePageEntrance();
+      }
+      return Promise.resolve();
+    }
+
+    const mySeq = ++overlaySeq;
+    if (isMotionDisabled()) {
+      wasShown = false;
+      loader.classList.remove('show');
+      releasePageEntrance();
+      return Promise.resolve();
+    }
+
+    // 使用双 rAF 确保新挂载的样式表与 DOM 已提交 .show 合成帧，再移除 .show 触发平滑缩小淡出
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        if (mySeq !== overlaySeq || !loader.isConnected) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(() => {
+          if (mySeq !== overlaySeq || !loader.isConnected || !loader.classList.contains('show')) {
+            resolve();
+            return;
+          }
+          void loader.offsetWidth;
+          wasShown = false;
+          loader.classList.remove('show');
+          waitForOverlayFadeOut(loader, mySeq).then(resolve);
+        });
+      });
+    });
+  }
+
+  return {
+    isReady: () => pageReadyForEntrance,
+    isMotionDisabled,
+    markLoadingActive,
+    releasePageEntrance,
+    observeLoadingOverlay,
+    showPageLoading,
+    hidePageLoading,
+    onReady: (fn) => {
+      if (typeof fn === 'function') entranceListeners.add(fn);
+    }
+  };
+})();
+
+window.showPageLoading = PageTransitionGate.showPageLoading;
+window.hidePageLoading = PageTransitionGate.hidePageLoading;
+
 /* ========== 跟随页面滚动的标题、文字与卡片动画系统 ========== */
 (function initScrollBoundAnimations() {
   const TARGET_SELECTOR = [
@@ -472,6 +675,7 @@ function showToast(msg) {
   const trackedStates = new Map();
   let rafId = null;
   let lastFrameTime = 0;
+  let pageEntranceStartTime = 0;
 
   function shouldExcludeElement(el) {
     if (!el || !(el instanceof HTMLElement)) return true;
@@ -544,21 +748,24 @@ function showToast(msg) {
     el.style.pointerEvents = p < 0.15 ? 'none' : '';
   }
 
+  function getElementLayoutBox(state) {
+    const rect = state.el.getBoundingClientRect();
+    const layoutHeight = state.el.offsetHeight || rect.height;
+    const layoutTop = rect.top - state.ty - layoutHeight * (1 - state.scale) * 0.5;
+    return { rect, layoutHeight, layoutTop };
+  }
+
   function computeTargetProgress(state, vh, vw, scrollY, docScrollHeight) {
     const el = state.el;
     if (el.closest('.disable-animation')) {
       return 1;
     }
 
-    const rect = el.getBoundingClientRect();
+    const { rect, layoutTop } = getElementLayoutBox(state);
     // 跳过 display: none 的隐藏元素
     if (rect.width === 0 && rect.height === 0) {
       return null;
     }
-
-    const layoutHeight = el.offsetHeight || rect.height;
-    // 还原未施加 transform 时的真实视口纵坐标，避免 scale/translateY 造成测量反馈抖动
-    const layoutTop = rect.top - state.ty - layoutHeight * (1 - state.scale) * 0.5;
 
     const maxScroll = Math.max(0, docScrollHeight - vh);
     if (maxScroll <= 8) {
@@ -568,14 +775,19 @@ function showToast(msg) {
     // 视口底部进出场区间：从视口底部 96% 处开始进入，上移至约 68% 处完全清晰放大；下移时反向退场
     const baseStartY = vh * 0.96;
     const animDistance = Math.max(180, Math.min(300, vh * 0.28));
-    const baseEndY = baseStartY - animDistance;
+    const normalEndYBase = baseStartY - animDistance;
+
+    // 首屏顶部静止时（scrollY 接近 0），将清晰线柔和下探至视口 90% 处，使首屏窗口内元素完整清晰呈现；
+    // 随向下滚动（0 -> 120px）平滑过渡回正常底部进出场区间，无任何突变
+    const topRestBoost = Math.max(0, 1 - scrollY / 120);
+    const boostedEndYBase = normalEndYBase + topRestBoost * Math.max(0, vh * 0.90 - normalEndYBase);
 
     // 同一行多列卡片根据横向位置赋予微小的视差错落感
     const colRatio = Math.max(0, Math.min(1, rect.left / Math.max(1, vw)));
     const staggerOffset = colRatio * 32;
 
     const startY = baseStartY - staggerOffset;
-    const normalEndY = baseEndY - staggerOffset;
+    const normalEndY = boostedEndYBase - staggerOffset;
 
     // 页面最底部元素补偿：确保滚到底部时位于页面末端的卡片也能到达 100% 清晰状态，且往回滚时平滑逆向
     const remainingScroll = Math.max(0, maxScroll - scrollY);
@@ -585,6 +797,58 @@ function showToast(msg) {
     const span = Math.max(40, startY - effectiveEndY);
     const rawP = (startY - layoutTop) / span;
     return Math.max(0, Math.min(1, rawP));
+  }
+
+  function hasVisibleHeader() {
+    const header = document.querySelector('main.page > header');
+    if (!header || header.closest('.intro-screen')) return false;
+    const cs = window.getComputedStyle(header);
+    return cs.display !== 'none';
+  }
+
+  function assignEntranceStagger(states, vh, now) {
+    if (!states || states.length === 0) return;
+
+    const inViewEntries = [];
+    states.forEach(st => {
+      if (st.el.closest('.disable-animation')) {
+        st.hasCompletedEntrance = true;
+        st.entranceDelayMs = 0;
+        st.entranceReadyAt = 0;
+        return;
+      }
+      const { rect, layoutHeight, layoutTop } = getElementLayoutBox(st);
+      if (rect.width === 0 && rect.height === 0) return;
+
+      if (layoutTop < vh * 0.96 && layoutTop + layoutHeight > -40) {
+        inViewEntries.push({ state: st, top: layoutTop, left: rect.left });
+      } else {
+        // 首屏下方元素无需首屏延迟，待用户滚动到视口时直接跟手触发
+        st.hasCompletedEntrance = true;
+        st.entranceDelayMs = 0;
+        st.entranceReadyAt = 0;
+      }
+    });
+
+    if (inViewEntries.length === 0) return;
+
+    inViewEntries.sort((a, b) => {
+      const rowDiff = Math.round(a.top / 28) - Math.round(b.top / 28);
+      if (rowDiff !== 0) return rowDiff;
+      return a.left - b.left;
+    });
+
+    const withinHeaderWindow = pageEntranceStartTime === 0 || (now - pageEntranceStartTime) < 600;
+    const baseHeaderOffset = (withinHeaderWindow && hasVisibleHeader()) ? 130 : 30;
+
+    inViewEntries.forEach((entry, idx) => {
+      const stagger = Math.min(340, idx * 48);
+      entry.state.entranceDelayMs = baseHeaderOffset + stagger;
+      entry.state.entranceReadyAt = PageTransitionGate.isReady()
+        ? (now + entry.state.entranceDelayMs)
+        : 0;
+      entry.state.hasCompletedEntrance = false;
+    });
   }
 
   function collectTargets(snapImmediate = false) {
@@ -598,12 +862,17 @@ function showToast(msg) {
       document.body.scrollHeight,
       document.documentElement.scrollHeight
     );
+    const now = performance.now();
+    const newStates = [];
 
     const candidates = document.querySelectorAll(TARGET_SELECTOR);
     candidates.forEach(el => {
       if (trackedStates.has(el)) {
         if (snapImmediate) {
           const st = trackedStates.get(el);
+          st.hasCompletedEntrance = true;
+          st.entranceDelayMs = 0;
+          st.entranceReadyAt = 0;
           const tp = computeTargetProgress(st, vh, vw, scrollY, docScrollHeight);
           if (tp !== null) {
             st.targetP = tp;
@@ -622,7 +891,10 @@ function showToast(msg) {
         currentP: 0,
         targetP: 0,
         ty: 0,
-        scale: 1
+        scale: 1,
+        entranceDelayMs: 0,
+        entranceReadyAt: 0,
+        hasCompletedEntrance: snapImmediate
       };
 
       const tp = computeTargetProgress(state, vh, vw, scrollY, docScrollHeight);
@@ -632,7 +904,14 @@ function showToast(msg) {
       applyElementStyle(state, state.currentP);
 
       trackedStates.set(el, state);
+      if (!snapImmediate) {
+        newStates.push(state);
+      }
     });
+
+    if (!snapImmediate && newStates.length > 0) {
+      assignEntranceStagger(newStates, vh, now);
+    }
   }
 
   function tick(now) {
@@ -648,8 +927,10 @@ function showToast(msg) {
       document.documentElement.scrollHeight
     );
 
-    // 阻尼插值系数（基于帧间隔自适应），兼顾跟手响应与滚轮平滑过渡
-    const lerpFactor = 1 - Math.pow(1 - 0.2, dt / 16.67);
+    const isReady = PageTransitionGate.isReady();
+    // 阻尼插值系数（基于帧间隔自适应）：首屏入场更舒展柔顺，滚动跟手响应更敏捷
+    const entranceLerp = 1 - Math.pow(1 - 0.135, dt / 16.67);
+    const scrollLerp = 1 - Math.pow(1 - 0.2, dt / 16.67);
     let needsMoreFrames = false;
 
     trackedStates.forEach((state, el) => {
@@ -658,17 +939,35 @@ function showToast(msg) {
         return;
       }
 
+      if (!isReady && !state.hasCompletedEntrance) {
+        if (state.currentP !== 0) {
+          state.currentP = 0;
+          applyElementStyle(state, 0);
+        }
+        return;
+      }
+
+      if (!state.hasCompletedEntrance && now < state.entranceReadyAt) {
+        needsMoreFrames = true;
+        return;
+      }
+
       const tp = computeTargetProgress(state, vh, vw, scrollY, docScrollHeight);
       if (tp === null) return;
 
       state.targetP = tp;
       const diff = state.targetP - state.currentP;
+      const lerpFactor = state.hasCompletedEntrance ? scrollLerp : entranceLerp;
 
       if (Math.abs(diff) > 0.0015) {
         state.currentP += diff * lerpFactor;
         needsMoreFrames = true;
+        if (!state.hasCompletedEntrance && Math.abs(state.targetP - state.currentP) <= 0.025) {
+          state.hasCompletedEntrance = true;
+        }
       } else {
         state.currentP = state.targetP;
+        state.hasCompletedEntrance = true;
       }
 
       applyElementStyle(state, state.currentP);
@@ -687,16 +986,57 @@ function showToast(msg) {
     }
   }
 
+  PageTransitionGate.onReady(() => {
+    const now = performance.now();
+    pageEntranceStartTime = now;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const pendingStates = [];
+    trackedStates.forEach((state) => {
+      if (!state.hasCompletedEntrance) {
+        pendingStates.push(state);
+      }
+    });
+    if (pendingStates.length > 0) {
+      assignEntranceStagger(pendingStates, vh, now);
+    }
+    scheduleUpdate();
+  });
+
   window.refreshScrollAnimations = function(snapImmediate = false) {
     collectTargets(snapImmediate);
     scheduleUpdate();
   };
 
+  window.resetScrollAnimationsForNavigation = function() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    lastFrameTime = 0;
+    pageEntranceStartTime = 0;
+    trackedStates.clear();
+    collectTargets(false);
+  };
+
   window.addEventListener('DOMContentLoaded', function() {
     document.body.style.opacity = 1;
 
+    PageTransitionGate.observeLoadingOverlay();
+    if (!PageTransitionGate.isMotionDisabled()) {
+      document.body.classList.add('is-page-loading');
+    }
+
     collectTargets(false);
-    scheduleUpdate();
+
+    // 等待同事件循环内所有页面级 DOMContentLoaded 初始化器（如 blog.js / moments.js）完成后，
+    // 检查是否主动开启了全屏加载遮罩；若无遮罩则立即释放首屏入场动画
+    setTimeout(() => {
+      const loader = PageTransitionGate.observeLoadingOverlay();
+      if (!loader || !loader.classList.contains('show')) {
+        PageTransitionGate.releasePageEntrance();
+      }
+      scheduleUpdate();
+    }, 0);
 
     // 监听滚动与尺寸变化，实时驱动进出场动画
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
@@ -737,17 +1077,6 @@ function showToast(msg) {
 })();
 
 /* ========== 全局无刷路由 (SPA / PJAX) 与页面生命周期管理 ========== */
-function ensureLoadingOverlay() {
-  let loader = document.getElementById("loadingOverlay");
-  if (!loader) {
-    loader = document.createElement("div");
-    loader.id = "loadingOverlay";
-    loader.className = "loading-overlay";
-    loader.innerHTML = '<div class="spinner"></div>';
-    document.body.appendChild(loader);
-  }
-  return loader;
-}
 
 (function initSpaRouter() {
   function ensureShellElements() {
@@ -1055,8 +1384,7 @@ function ensureLoadingOverlay() {
 
     const myNavId = ++navSequenceId;
     ensureShellElements();
-    const loader = ensureLoadingOverlay();
-    loader.classList.add("show");
+    PageTransitionGate.observeLoadingOverlay();
 
     // 保存离开前的滚动位置到当前 history state
     if (!isPopState) {
@@ -1065,8 +1393,27 @@ function ensureLoadingOverlay() {
       } catch (e) {}
     }
 
+    const canAnimate = !PageTransitionGate.isMotionDisabled();
+    const exitDuration = canAnimate ? (isPopState ? 200 : 280) : 0;
+
+    // 启动上一个页面的连贯退场动画（围绕当前视口中心微缩、上移、模糊淡出）
+    if (canAnimate) {
+      document.documentElement.style.setProperty('--exit-scroll-y', `${window.scrollY || 0}px`);
+      document.body.classList.add('is-page-exiting');
+    }
+
+    // 退场启动后短暂交叠淡入加载遮罩，避免硬切遮挡或长时间空白
+    const loaderOverlapDelay = canAnimate ? (isPopState ? 50 : 80) : 0;
+    const showLoaderTimer = setTimeout(() => {
+      if (myNavId === navSequenceId) {
+        PageTransitionGate.showPageLoading();
+      }
+    }, loaderOverlapDelay);
+
     try {
-      const minDelayPromise = new Promise(r => setTimeout(r, isPopState ? 0 : 140));
+      const exitAnimPromise = exitDuration > 0
+        ? new Promise(r => setTimeout(r, exitDuration))
+        : Promise.resolve();
       const fetchPage = async () => {
         let res = await fetch(targetUrl.href, { headers: { 'X-Requested-With': 'SatinAu-SPA' } });
         // 若无扩展名路径在本地静态服务器返回 404，自动尝试补充 .html
@@ -1081,8 +1428,12 @@ function ensureLoadingOverlay() {
         return res;
       };
 
-      const [res] = await Promise.all([fetchPage(), minDelayPromise]);
+      const [res] = await Promise.all([fetchPage(), exitAnimPromise]);
+      clearTimeout(showLoaderTimer);
       if (myNavId !== navSequenceId) return;
+
+      // 确保加载遮罩已激活，承接新页面挂载前的过渡
+      PageTransitionGate.showPageLoading();
 
       const contentType = res.headers.get('content-type') || '';
       let htmlText = '';
@@ -1166,7 +1517,12 @@ function ensureLoadingOverlay() {
         document.head.appendChild(clone);
       });
 
-      // 5. 同步 <body> ID
+      // 5. 同步 <body> ID，解除退场态并保持待入场加载门控
+      document.body.classList.remove('is-page-exiting');
+      document.documentElement.style.removeProperty('--exit-scroll-y');
+      if (!PageTransitionGate.isMotionDisabled()) {
+        document.body.classList.add('is-page-loading');
+      }
       document.body.id = newDoc.body.id || '';
 
       // 6. 预先调整滚动位置，保证新 DOM 挂载时滚动进度计算准确
@@ -1188,6 +1544,11 @@ function ensureLoadingOverlay() {
       if (newScrollSeq) {
         const adoptedSeq = document.adoptNode(newScrollSeq);
         adoptedMain.parentNode.insertBefore(adoptedSeq, adoptedMain);
+      }
+
+      // 立即重置并预设新页面首屏元素为 p=0 待入场状态，防止挂载瞬间闪现
+      if (typeof window.resetScrollAnimationsForNavigation === 'function') {
+        window.resetScrollAnimationsForNavigation();
       }
 
       // 8. 同步导航栏显示与激活状态
@@ -1250,9 +1611,14 @@ function ensureLoadingOverlay() {
         }
       });
 
-      // 11. 移除路由层加载动画并执行页面级初始化（若页面自身有异步加载如 blog/moments，会在其 init 中再次开启 loadingOverlay）
-      loader.classList.remove("show");
+      // 11. 先执行页面级初始化（检测页面是否主动接管了全屏加载遮罩，如 blog / moments）
+      window.__pageClaimedLoading = false;
       runCurrentPageInit();
+
+      // 若页面自身未接管全屏异步加载，则由路由层平缓淡出加载遮罩，并在遮罩完全结束后触发标题与首屏入场动画
+      if (!window.__pageClaimedLoading) {
+        PageTransitionGate.hidePageLoading();
+      }
 
       // 若 URL 带有 hash，滚动到对应锚点
       if (!isPopState && targetUrl.hash) {
@@ -1266,6 +1632,9 @@ function ensureLoadingOverlay() {
         window.SatinGamepad.onPageNavigated();
       }
     } catch (err) {
+      clearTimeout(showLoaderTimer);
+      document.body.classList.remove('is-page-exiting', 'is-page-loading');
+      document.documentElement.style.removeProperty('--exit-scroll-y');
       console.error('SPA Navigation failed, falling back to full load:', err);
       window.location.href = targetUrl.href;
     }
@@ -1318,12 +1687,14 @@ function ensureLoadingOverlay() {
     window.navigateTo(link.href);
   });
 
-  // 浏览器从前进/后退缓存 (bfcache) 恢复时隐藏加载动画
+  // 浏览器从前进/后退缓存 (bfcache) 恢复时清理退场态并隐藏加载动画
   window.addEventListener("pageshow", function(e) {
+    document.body.classList.remove('is-page-exiting');
+    document.documentElement.style.removeProperty('--exit-scroll-y');
     const loader = document.getElementById("loadingOverlay");
     if (loader) {
-      if (e.persisted || document.body.id !== "blog-page") {
-        loader.classList.remove("show");
+      if (e.persisted || (document.body.id !== "blog-page" && document.body.id !== "moments-page")) {
+        PageTransitionGate.hidePageLoading();
       }
     }
   });
@@ -1986,6 +2357,9 @@ window.toggleCustomRightClickMenu = function() {
             showToast("自定义右键菜单：已启用");
         } else {
             customMenuInstance.unmount();
+            if (window.ObjectContextMenu && typeof window.ObjectContextMenu.close === 'function') {
+                window.ObjectContextMenu.close(true);
+            }
             showToast("自定义右键菜单：已禁用");
         }
     } else {

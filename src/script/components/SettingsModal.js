@@ -198,7 +198,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           </div>
         </div>
 
-        <div class="setting-item">
+        <div class="setting-item desktop-only-setting">
           <label for="customRightClickMenuToggle">
             替换默认右键菜单
             <span class="tooltip">启用后，将使用自带右键菜单替换浏览器默认菜单</span>

@@ -187,7 +187,8 @@ function initBlog() {
     // 先隐藏错误状态，显示加载状态
     if (emptyState) emptyState.style.display = 'none';
     if (errorState) errorState.style.display = 'none';
-    if (loader) loader.classList.add("show");
+    window.__pageClaimedLoading = true;
+    showLoading(true);
 
     const listPromise = loadPostsList().finally(() => {
         // 无论成功失败都隐藏加载动画
@@ -1262,10 +1263,20 @@ function renderPost(post, mdContent) {
 // 显示/隐藏加载动画
 function showLoading(show) {
 if (show) {
-    loader.classList.add("show");
-    document.querySelector('.bottom-nav').style.pointerEvents = 'auto';
+    window.__pageClaimedLoading = true;
+    if (typeof window.showPageLoading === 'function') {
+        loader = window.showPageLoading();
+    } else if (loader) {
+        loader.classList.add("show");
+    }
+    const nav = document.querySelector('.bottom-nav');
+    if (nav) nav.style.pointerEvents = 'auto';
 } else {
-    loader.classList.remove("show");
+    if (typeof window.hidePageLoading === 'function') {
+        window.hidePageLoading();
+    } else if (loader) {
+        loader.classList.remove("show");
+    }
 }
 }
 
