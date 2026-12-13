@@ -4545,7 +4545,7 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 }
 
 /* 动态尺寸过渡状态 */
-.modal.share-modal.is-morphing {
+.modal.is-morphing {
   overflow: hidden;
   transition:
     width 0.46s cubic-bezier(0.22, 1, 0.36, 1),
@@ -4566,17 +4566,17 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   overflow-x: hidden;
 }
 
-.modal.share-modal.is-morphing .modal-content-wrapper {
+.modal.is-morphing .modal-content-wrapper {
   overflow: hidden;
 }
 
-.modal.share-modal .modal-content-wrapper.share-content-entering {
+.modal .modal-content-wrapper.share-content-entering {
   opacity: 0;
   transform: translateY(6px) scale(0.985);
   transition: none;
 }
 
-.modal.share-modal .modal-content-wrapper.share-content-entered {
+.modal .modal-content-wrapper.share-content-entered {
   opacity: 1;
   transform: translateY(0) scale(1);
   transition:
@@ -4585,8 +4585,8 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal.share-modal.is-morphing,
-  .modal.share-modal .modal-content-wrapper.share-content-entered {
+  .modal.is-morphing,
+  .modal .modal-content-wrapper.share-content-entered {
     transition: none !important;
   }
 }
@@ -5283,6 +5283,54 @@ body.search-active .search-cancel-btn {
 }
 
 .reset-btn:active {
+  transform: scale(0.96);
+}
+
+.save-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  /* 蓝色半透明玻璃态背景 */
+  background: light-dark(rgba(0, 122, 255, 0.12), rgba(10, 132, 255, 0.18));
+  border: 1px solid light-dark(rgba(0, 122, 255, 0.24), rgba(10, 132, 255, 0.26));
+  color: light-dark(#007aff, #0a84ff);
+
+  border-radius: 99px;
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.12);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.save-refresh-btn[hidden] {
+  display: none;
+}
+
+.save-refresh-btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.4s ease;
+}
+
+@media (hover: hover) {
+  .save-refresh-btn:hover {
+    background: light-dark(rgba(0, 122, 255, 0.22), rgba(10, 132, 255, 0.32));
+    box-shadow: 0 6px 16px rgba(0, 122, 255, 0.22);
+    transform: translateY(-2px);
+  }
+
+  .save-refresh-btn:hover svg {
+    transform: rotate(180deg);
+  }
+}
+
+.save-refresh-btn:active {
   transform: scale(0.96);
 }
 
@@ -6967,7 +7015,14 @@ iframe#webFrame {
   gap: 12px;
 }
 
-.settings-modal-actions .reset-btn {
+.modal.settings-modal .loading-overlay {
+  position: absolute;
+  border-radius: inherit;
+  z-index: 10;
+}
+
+.settings-modal-actions .reset-btn,
+.settings-modal-actions .save-refresh-btn {
   padding: 6px 14px;
   font-size: 12px;
 }

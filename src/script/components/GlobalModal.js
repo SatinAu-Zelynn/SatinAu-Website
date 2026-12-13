@@ -237,9 +237,12 @@ class GlobalModal extends HTMLElement {
 
     // 3. 统一动画核心：关闭
     const closeLayer = (closeOpts = {}) => {
-      const { immediateUnlock = false } = closeOpts || {};
+      const { immediateUnlock = false, force = false } = closeOpts || {};
       // 避免重复触发退出动画
       if (layer.isClosing) return;
+      if (!force && typeof layer._beforeClose === 'function') {
+        if (layer._beforeClose(closeOpts) === false) return;
+      }
       layer.isClosing = true;
 
       window.dispatchEvent(new CustomEvent('satin-modal-close', {
@@ -467,6 +470,7 @@ class GlobalModal extends HTMLElement {
       _onMinimize: null,
       _onRestore: null,
       _getBlogStates: null,
+      _beforeClose: null,
       _skipRebalanceOnDestroy: false,
       _skipNotifyOnDestroy: false
     };
@@ -1043,7 +1047,7 @@ class GlobalModal extends HTMLElement {
   // ==========================================
   showSettings(anchorId = null) {
     // 检查当前是否已打开设置弹窗，若已存在则直接滚动到目标锚点，避免新建图层
-    const existingLayer = this.layers.find(l => !l.isClosing && l.modal.classList.contains('settings-modal'));
+    const existingLayer = this.layers.find(l => !l.isClosing && (l._isSettingsModal || l.modal.classList.contains('settings-modal')));
     if (existingLayer) {
       this.pendingTrigger = null;
       if (anchorId) {
@@ -1058,9 +1062,14 @@ class GlobalModal extends HTMLElement {
       return;
     }
 
+    const needsScriptLoad = typeof window.mountSettingsToModal !== 'function';
     this.open({
       className: 'modal settings-modal',
+      content: needsScriptLoad
+        ? `<div class="loading-overlay show" id="settingsLoadingOverlay"><div class="spinner"></div></div>`
+        : '',
       onMount: (layer) => {
+        layer._isSettingsModal = true;
         const context = {
           modal: layer.modal,
           content: layer.content,
@@ -1073,14 +1082,17 @@ class GlobalModal extends HTMLElement {
           openWeb: (...args) => this.openWeb(...args),
           showToast: (msg) => this.showToast(msg),
           confirmAction: (msg, onConfirm, text) => this.confirmAction(msg, onConfirm, text),
-          with: (el) => this.with(el)
+          with: (el) => this.with(el),
+          setBeforeClose: (fn) => { layer._beforeClose = fn; },
+          morph: (opts) => this._morphModalLayer(layer, opts)
         };
 
         const mount = () => {
+          if (layer.isClosing || !layer.modal.isConnected) return;
           window.mountSettingsToModal(context, anchorId);
         };
 
-        if (typeof window.mountSettingsToModal === 'function') {
+        if (!needsScriptLoad) {
           mount();
           return;
         }
@@ -1153,8 +1165,8 @@ class GlobalModal extends HTMLElement {
   // ==========================================
   // CDN 线路优选与选择弹窗
   // ==========================================
-  showCdnSelector() {
-    const currentMode = localStorage.getItem('setting_cdn_source') || 'auto';
+  showCdnSelector(options = {}) {
+    const currentMode = (options && options.currentValue) || localStorage.getItem('setting_cdn_source') || 'auto';
 
     const getBadgeHtml = (latency) => {
       if (latency === null) return `<span class="cdn-latency-badge">测速中...</span>`;
@@ -1217,6 +1229,12 @@ class GlobalModal extends HTMLElement {
         modal.querySelectorAll('.cdn-option-item').forEach(item => {
           item.onclick = () => {
             const val = item.dataset.value;
+            if (options && typeof options.onSelect === 'function') {
+              options.onSelect(val);
+              close();
+              return;
+            }
+
             localStorage.setItem('setting_cdn_source', val);
 
             const nameMap = {
@@ -1267,6 +1285,123 @@ class GlobalModal extends HTMLElement {
     modal.classList.toggle('is-loading', isLoading);
     content.innerHTML = nextHtml;
     if (typeof onAfterRender === 'function') onAfterRender();
+
+    const targetWidth = modal.offsetWidth;
+    const targetHeight = modal.offsetHeight;
+
+    if (Math.abs(targetWidth - startWidth) < 1 && Math.abs(targetHeight - startHeight) < 1) {
+      modal.style.transition = '';
+      content.classList.add('share-content-entering');
+      void content.offsetHeight;
+      requestAnimationFrame(() => {
+        if (layer.isClosing) return;
+        content.classList.remove('share-content-entering');
+        content.classList.add('share-content-entered');
+        setTimeout(() => {
+          content.classList.remove('share-content-entered');
+        }, 320);
+      });
+      return;
+    }
+
+    // 3. 锁定起始尺寸并设置内容初始淡入状态
+    modal.style.width = `${startWidth}px`;
+    modal.style.height = `${startHeight}px`;
+    modal.classList.add('is-morphing');
+    content.classList.remove('share-content-entered');
+    content.classList.add('share-content-entering');
+
+    // 强制回流，确保浏览器记录起始尺寸
+    void modal.offsetHeight;
+
+    let cleaned = false;
+    let fallbackTimer = null;
+    let rafId = null;
+
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      clearTimeout(fallbackTimer);
+      modal.removeEventListener('transitionend', onTransitionEnd);
+      layer._cleanupMorph = null;
+      if (!layer.isClosing) {
+        modal.classList.remove('is-morphing');
+        modal.style.width = '';
+        modal.style.height = '';
+        modal.style.transition = '';
+        content.classList.remove('share-content-entering', 'share-content-entered');
+      }
+    };
+
+    const onTransitionEnd = (e) => {
+      if (e.target !== modal) return;
+      if (e.propertyName === 'width' || e.propertyName === 'height') {
+        cleanup();
+      }
+    };
+
+    layer._cleanupMorph = cleanup;
+    modal.addEventListener('transitionend', onTransitionEnd);
+
+    // 4. 下一帧恢复 CSS 过渡并平滑动画至目标宽高，同时淡入新内容
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      if (layer.isClosing) {
+        cleanup();
+        return;
+      }
+      modal.style.transition = '';
+      modal.style.width = `${targetWidth}px`;
+      modal.style.height = `${targetHeight}px`;
+      content.classList.remove('share-content-entering');
+      content.classList.add('share-content-entered');
+      fallbackTimer = setTimeout(cleanup, 520);
+    });
+  }
+
+  // ==========================================
+  // 通用弹窗动态尺寸与类名过渡（复用分享弹窗同款尺寸动画）
+  // ==========================================
+  _morphModalLayer(layer, { addClasses = [], removeClasses = [], nextContent = '', onAfterRender = null } = {}) {
+    if (!layer || layer.isClosing || !layer.modal || !layer.modal.isConnected) return;
+
+    const modal = layer.modal;
+    const content = layer.content;
+
+    if (typeof layer._cleanupMorph === 'function') {
+      layer._cleanupMorph();
+    }
+
+    const applyContentAndClasses = () => {
+      removeClasses.forEach(cls => { if (cls) modal.classList.remove(cls); });
+      addClasses.forEach(cls => { if (cls) modal.classList.add(cls); });
+      if (nextContent instanceof Node) {
+        content.replaceChildren(nextContent);
+      } else {
+        content.innerHTML = nextContent;
+      }
+      if (typeof onAfterRender === 'function') onAfterRender();
+    };
+
+    const reduceMotion =
+      document.documentElement.classList.contains('disable-animation') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduceMotion) {
+      applyContentAndClasses();
+      return;
+    }
+
+    // 1. 记录当前未缩放布局尺寸
+    const startWidth = modal.offsetWidth;
+    const startHeight = modal.offsetHeight;
+
+    // 2. 同步切换类名与内容并测量目标自然尺寸
+    modal.style.transition = 'none';
+    modal.style.width = '';
+    modal.style.height = '';
+    modal.classList.remove('is-morphing');
+    applyContentAndClasses();
 
     const targetWidth = modal.offsetWidth;
     const targetHeight = modal.offsetHeight;

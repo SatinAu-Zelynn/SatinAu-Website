@@ -32,6 +32,10 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
         </span>
       </div>
       <div class="settings-modal-actions">
+        <button class="save-refresh-btn" id="modalSettingsSaveRefreshBtn" type="button" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          保存并刷新
+        </button>
         <button class="reset-btn" id="modalSettingsResetBtn">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           恢复默认
@@ -99,7 +103,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
             </span>
           </label>
           <div class="toggle-switch">
-            <input type="checkbox" id="hdrModeToggle" onchange="toggleHDRMode()">
+            <input type="checkbox" id="hdrModeToggle">
             <label for="hdrModeToggle" class="switch-slider"></label>
           </div>
         </div>
@@ -294,6 +298,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   `;
 
   // 绑定头部按钮
+  const saveRefreshBtn = modalInstance.querySelector('#modalSettingsSaveRefreshBtn');
   modalInstance.querySelector('#modalSettingsCloseBtn').onclick = () => modalInstance.close();
   modalInstance.querySelector('#modalSettingsResetBtn').onclick = (e) => {
     if (typeof window.restoreDefaultSettings === 'function') {
@@ -341,6 +346,62 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   const compatInfo = typeof getBrowserCompatibilityInfo === 'function' ? getBrowserCompatibilityInfo() : { tier: 'full' };
   const currentSiteMode = typeof getSiteMode === 'function' ? getSiteMode() : 'full';
   const currentPerfTier = typeof getPerformanceTier === 'function' ? getPerformanceTier() : 'visual';
+  const initialCdnSource = localStorage.getItem('setting_cdn_source') || 'auto';
+
+  const initialState = {
+    enableHDR: localStorage.getItem('enableHDR') === 'true',
+    siteMode: currentSiteMode,
+    perfTier: currentPerfTier,
+    cdnSource: initialCdnSource
+  };
+  const draftState = { ...initialState };
+
+  const hasPendingRefreshChanges = () => (
+    draftState.enableHDR !== initialState.enableHDR ||
+    draftState.siteMode !== initialState.siteMode ||
+    (draftState.siteMode === 'performance' && draftState.perfTier !== initialState.perfTier) ||
+    draftState.cdnSource !== initialState.cdnSource
+  );
+
+  const syncPendingState = () => {
+    if (saveRefreshBtn) {
+      saveRefreshBtn.hidden = !hasPendingRefreshChanges();
+    }
+  };
+
+  const hdrToggleEl = modalInstance.querySelector('#hdrModeToggle');
+  if (hdrToggleEl) {
+    hdrToggleEl.addEventListener('change', () => {
+      draftState.enableHDR = hdrToggleEl.checked;
+      syncPendingState();
+    });
+  }
+
+  if (saveRefreshBtn) {
+    saveRefreshBtn.onclick = () => {
+      if (draftState.enableHDR !== initialState.enableHDR) {
+        localStorage.setItem('enableHDR', String(draftState.enableHDR));
+      }
+      if (
+        draftState.siteMode !== initialState.siteMode ||
+        (draftState.siteMode === 'performance' && draftState.perfTier !== initialState.perfTier)
+      ) {
+        localStorage.setItem('setting_site_mode', draftState.siteMode);
+        if (draftState.siteMode === 'performance') {
+          localStorage.setItem('setting_perf_tier', draftState.perfTier);
+        }
+      }
+      if (draftState.cdnSource !== initialState.cdnSource) {
+        localStorage.setItem('setting_cdn_source', draftState.cdnSource);
+      }
+
+      Object.assign(initialState, draftState);
+      syncPendingState();
+      modalInstance.showToast('设置已保存，正在刷新...');
+      setTimeout(() => location.reload(), 500);
+    };
+  }
+
   const compatCtrl = modalInstance.querySelector('#compatibilityModeControl');
   const perfTierSub = modalInstance.querySelector('#perfTierSubSettings');
   const perfTierCtrl = modalInstance.querySelector('#perfTierControl');
@@ -358,33 +419,59 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   }
 
   if (compatCtrl) {
-    compatCtrl.querySelectorAll('button').forEach(btn => {
+    const compatBtns = compatCtrl.querySelectorAll('button');
+    compatBtns.forEach(btn => {
       const val = btn.dataset.value;
       btn.classList.toggle('active', val === currentSiteMode);
       if (compatInfo.tier === 'performance' && val === 'full') {
         btn.disabled = true;
       }
       btn.addEventListener('click', () => {
-        if (btn.disabled || val === currentSiteMode) return;
-        if (typeof window.setSiteMode === 'function') {
-          window.setSiteMode(val, currentPerfTier);
+        if (btn.disabled || val === draftState.siteMode) return;
+        if (compatInfo.tier === 'compat' && val !== 'compat') {
+          modalInstance.showToast('当前浏览器不受支持，已强制启用兼容模式');
+          return;
         }
+        if (compatInfo.tier === 'performance' && val === 'full') {
+          modalInstance.showToast('当前浏览器内核版本较低，不支持完整模式');
+          return;
+        }
+        draftState.siteMode = val;
+        compatBtns.forEach(b => b.classList.toggle('active', b.dataset.value === val));
+        if (perfTierSub) {
+          perfTierSub.style.display = val === 'performance' ? '' : 'none';
+        }
+        requestAnimationFrame(() => {
+          if (typeof initSegmentedControls === 'function') {
+            initSegmentedControls();
+          }
+        });
+        syncPendingState();
       });
     });
   }
 
   if (perfTierCtrl) {
-    perfTierCtrl.querySelectorAll('button').forEach(btn => {
+    const perfBtns = perfTierCtrl.querySelectorAll('button');
+    perfBtns.forEach(btn => {
       const val = btn.dataset.value;
       btn.classList.toggle('active', val === currentPerfTier);
       if (compatInfo.tier === 'performance' && val === 'visual') {
         btn.disabled = true;
       }
       btn.addEventListener('click', () => {
-        if (btn.disabled || val === currentPerfTier) return;
-        if (typeof window.setPerformanceTier === 'function') {
-          window.setPerformanceTier(val);
+        if (btn.disabled || val === draftState.perfTier) return;
+        if (compatInfo.tier === 'compat') {
+          modalInstance.showToast('当前浏览器仅支持兼容模式');
+          return;
         }
+        if (compatInfo.tier === 'performance' && val === 'visual') {
+          modalInstance.showToast('当前浏览器内核版本较低，仅支持效率档');
+          return;
+        }
+        draftState.perfTier = val;
+        perfBtns.forEach(b => b.classList.toggle('active', b.dataset.value === val));
+        syncPendingState();
       });
     });
   }
@@ -438,7 +525,14 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
         modal = document.createElement('global-modal');
         document.body.appendChild(modal);
       }
-      modal.with(e.currentTarget).showCdnSelector();
+      modal.with(e.currentTarget).showCdnSelector({
+        currentValue: draftState.cdnSource,
+        onSelect: (val) => {
+          draftState.cdnSource = val;
+          if (cdnNameEl) cdnNameEl.textContent = nameMap[val] || '自动';
+          syncPendingState();
+        }
+      });
     };
   }
 
@@ -526,6 +620,80 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   // 6. 统一初始化滑块动效
   if (typeof initSegmentedControls === 'function') {
     initSegmentedControls();
+  }
+
+  // 7. 未保存刷新项时拦截关闭并动态过渡到通用确认弹窗
+  let isConfirmingDiscard = false;
+  let savedSettingsFragment = null;
+  let savedScrollTop = 0;
+
+  const restoreSettingsView = () => {
+    if (!isConfirmingDiscard || !savedSettingsFragment || typeof modalInstance.morph !== 'function') return;
+    isConfirmingDiscard = false;
+    const fragment = savedSettingsFragment;
+    savedSettingsFragment = null;
+
+    modalInstance.morph({
+      removeClasses: ['ios-alert'],
+      addClasses: ['settings-modal'],
+      nextContent: fragment,
+      onAfterRender: () => {
+        const body = modalInstance.querySelector('.settings-modal-body');
+        if (body) body.scrollTop = savedScrollTop;
+        requestAnimationFrame(() => {
+          if (typeof initSegmentedControls === 'function') {
+            initSegmentedControls();
+          }
+        });
+      }
+    });
+  };
+
+  if (typeof modalInstance.setBeforeClose === 'function') {
+    modalInstance.setBeforeClose(() => {
+      if (!hasPendingRefreshChanges()) return true;
+      if (isConfirmingDiscard) {
+        restoreSettingsView();
+        return false;
+      }
+      if (typeof modalInstance.morph !== 'function') return true;
+
+      isConfirmingDiscard = true;
+      const body = modalInstance.querySelector('.settings-modal-body');
+      savedScrollTop = body ? body.scrollTop : 0;
+
+      const fragment = document.createDocumentFragment();
+      while (modalInstance.content.firstChild) {
+        fragment.appendChild(modalInstance.content.firstChild);
+      }
+      savedSettingsFragment = fragment;
+
+      modalInstance.morph({
+        removeClasses: ['settings-modal'],
+        addClasses: ['ios-alert'],
+        nextContent: `
+          <p style="white-space: pre-line;">当前有需要刷新页面才能生效的设置尚未保存，
+确定要舍弃更改并关闭吗？</p>
+          <div class="actions">
+            <button class="cancel" id="modalCancel">取消</button>
+            <button class="confirm" id="modalConfirm" style="color: #ff3b30; font-weight: 600;">舍弃更改</button>
+          </div>
+        `,
+        onAfterRender: () => {
+          const cancelBtn = modalInstance.querySelector('#modalCancel');
+          const confirmBtn = modalInstance.querySelector('#modalConfirm');
+          if (cancelBtn) cancelBtn.onclick = restoreSettingsView;
+          if (confirmBtn) {
+            confirmBtn.onclick = () => {
+              isConfirmingDiscard = false;
+              savedSettingsFragment = null;
+              modalInstance.close({ force: true });
+            };
+          }
+        }
+      });
+      return false;
+    });
   }
 
   // 显示模态框
