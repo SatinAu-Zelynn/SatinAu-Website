@@ -1273,21 +1273,32 @@ class GlobalModal extends HTMLElement {
       return;
     }
 
-    // 1. 记录当前未缩放布局尺寸（offsetWidth/Height 不受入场 transform: scale 影响）
-    const startWidth = modal.offsetWidth;
-    const startHeight = modal.offsetHeight;
+    // 1. 记录当前未缩放布局尺寸
+    const startRect = modal.getBoundingClientRect();
+    const startWidth = startRect.width || modal.offsetWidth;
+    const startHeight = startRect.height || modal.offsetHeight;
 
     // 2. 同步切换内容并测量目标自然尺寸（同一帧内完成，避免视觉闪烁）
     modal.style.transition = 'none';
     modal.style.width = '';
     modal.style.height = '';
+    modal.style.boxSizing = '';
+    content.style.width = '';
+    content.style.height = '';
+    content.style.flex = '';
+    content.style.boxSizing = '';
     modal.classList.remove('is-morphing');
+    content.classList.remove('share-content-entering', 'share-content-entered');
     modal.classList.toggle('is-loading', isLoading);
     content.innerHTML = nextHtml;
     if (typeof onAfterRender === 'function') onAfterRender();
 
-    const targetWidth = modal.offsetWidth;
-    const targetHeight = modal.offsetHeight;
+    const targetRect = modal.getBoundingClientRect();
+    const targetWidth = targetRect.width || modal.offsetWidth;
+    const targetHeight = targetRect.height || modal.offsetHeight;
+    const targetContentRect = content.getBoundingClientRect();
+    const targetContentWidth = targetContentRect.width || content.offsetWidth;
+    const targetContentHeight = targetContentRect.height || content.offsetHeight;
 
     if (Math.abs(targetWidth - startWidth) < 1 && Math.abs(targetHeight - startHeight) < 1) {
       modal.style.transition = '';
@@ -1304,9 +1315,14 @@ class GlobalModal extends HTMLElement {
       return;
     }
 
-    // 3. 锁定起始尺寸并设置内容初始淡入状态
+    // 3. 锁定起始尺寸与内容最终尺寸（避免缩放期间文本重排或清理时跳变）
+    modal.style.boxSizing = 'border-box';
     modal.style.width = `${startWidth}px`;
     modal.style.height = `${startHeight}px`;
+    content.style.boxSizing = 'border-box';
+    content.style.width = `${targetContentWidth}px`;
+    content.style.height = `${targetContentHeight}px`;
+    content.style.flex = '0 0 auto';
     modal.classList.add('is-morphing');
     content.classList.remove('share-content-entered');
     content.classList.add('share-content-entering');
@@ -1326,9 +1342,16 @@ class GlobalModal extends HTMLElement {
       modal.removeEventListener('transitionend', onTransitionEnd);
       layer._cleanupMorph = null;
       if (!layer.isClosing) {
+        modal.style.transition = 'none';
         modal.classList.remove('is-morphing');
         modal.style.width = '';
         modal.style.height = '';
+        modal.style.boxSizing = '';
+        content.style.width = '';
+        content.style.height = '';
+        content.style.flex = '';
+        content.style.boxSizing = '';
+        void modal.offsetHeight;
         modal.style.transition = '';
         content.classList.remove('share-content-entering', 'share-content-entered');
       }
@@ -1393,18 +1416,29 @@ class GlobalModal extends HTMLElement {
     }
 
     // 1. 记录当前未缩放布局尺寸
-    const startWidth = modal.offsetWidth;
-    const startHeight = modal.offsetHeight;
+    const startRect = modal.getBoundingClientRect();
+    const startWidth = startRect.width || modal.offsetWidth;
+    const startHeight = startRect.height || modal.offsetHeight;
 
     // 2. 同步切换类名与内容并测量目标自然尺寸
     modal.style.transition = 'none';
     modal.style.width = '';
     modal.style.height = '';
+    modal.style.boxSizing = '';
+    content.style.width = '';
+    content.style.height = '';
+    content.style.flex = '';
+    content.style.boxSizing = '';
     modal.classList.remove('is-morphing');
+    content.classList.remove('share-content-entering', 'share-content-entered');
     applyContentAndClasses();
 
-    const targetWidth = modal.offsetWidth;
-    const targetHeight = modal.offsetHeight;
+    const targetRect = modal.getBoundingClientRect();
+    const targetWidth = targetRect.width || modal.offsetWidth;
+    const targetHeight = targetRect.height || modal.offsetHeight;
+    const targetContentRect = content.getBoundingClientRect();
+    const targetContentWidth = targetContentRect.width || content.offsetWidth;
+    const targetContentHeight = targetContentRect.height || content.offsetHeight;
 
     if (Math.abs(targetWidth - startWidth) < 1 && Math.abs(targetHeight - startHeight) < 1) {
       modal.style.transition = '';
@@ -1421,9 +1455,14 @@ class GlobalModal extends HTMLElement {
       return;
     }
 
-    // 3. 锁定起始尺寸并设置内容初始淡入状态
+    // 3. 锁定起始尺寸与内容最终尺寸（避免缩放期间文本重排导致下方按钮向下跳变）
+    modal.style.boxSizing = 'border-box';
     modal.style.width = `${startWidth}px`;
     modal.style.height = `${startHeight}px`;
+    content.style.boxSizing = 'border-box';
+    content.style.width = `${targetContentWidth}px`;
+    content.style.height = `${targetContentHeight}px`;
+    content.style.flex = '0 0 auto';
     modal.classList.add('is-morphing');
     content.classList.remove('share-content-entered');
     content.classList.add('share-content-entering');
@@ -1443,9 +1482,16 @@ class GlobalModal extends HTMLElement {
       modal.removeEventListener('transitionend', onTransitionEnd);
       layer._cleanupMorph = null;
       if (!layer.isClosing) {
+        modal.style.transition = 'none';
         modal.classList.remove('is-morphing');
         modal.style.width = '';
         modal.style.height = '';
+        modal.style.boxSizing = '';
+        content.style.width = '';
+        content.style.height = '';
+        content.style.flex = '';
+        content.style.boxSizing = '';
+        void modal.offsetHeight;
         modal.style.transition = '';
         content.classList.remove('share-content-entering', 'share-content-entered');
       }

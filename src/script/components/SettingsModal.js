@@ -31,17 +31,24 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           <span class="tooltip tooltip-bottom settings-build-tooltip" id="settingsBuildTooltip"></span>
         </span>
       </div>
-      <div class="settings-modal-actions">
-        <button class="save-refresh-btn" id="modalSettingsSaveRefreshBtn" type="button" hidden>
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-          保存并刷新
+      <div class="settings-modal-actions" id="modalSettingsActions">
+        <button class="reset-btn settings-primary-action-btn" id="modalSettingsResetBtn" type="button" aria-label="恢复默认">
+          <span class="primary-action-icon-slot" aria-hidden="true">
+            <svg class="icon-reset" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <svg class="icon-save" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </span>
+          <span class="primary-action-label-wrap">
+            <span class="label-width-driver" aria-hidden="true">
+              <span class="driver-reset"><span>恢复默认</span></span>
+              <span class="driver-save"><span>保存并刷新</span></span>
+            </span>
+            <span class="face-reset">恢复默认</span>
+            <span class="face-save" aria-hidden="true">保存并刷新</span>
+          </span>
         </button>
-        <button class="reset-btn" id="modalSettingsResetBtn">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          恢复默认
-        </button>
-        <button class="settings-modal-close" id="modalSettingsCloseBtn" title="关闭">
-          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <button class="settings-modal-close" id="modalSettingsCloseBtn" type="button" title="关闭" aria-label="关闭">
+          <svg class="close-morph-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <span class="close-morph-text"><span>舍弃</span></span>
         </button>
       </div>
     </div>
@@ -122,26 +129,28 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           </div>
 
           <div class="live2d-sub-settings" id="live2dSubSettings">
-            <div class="setting-item live2d-sub-setting" id="live2d-pos-setting">
-              <label>
-                虚拟形象位置
-                <span class="tooltip">设置小雪狐在屏幕中的停靠位置</span>
-              </label>
-              <div class="segmented-control" id="live2dPosControl">
-                <button data-value="left">左下</button>
-                <button data-value="right">右下</button>
+            <div class="sub-settings-inner">
+              <div class="setting-item live2d-sub-setting" id="live2d-pos-setting">
+                <label>
+                  虚拟形象位置
+                  <span class="tooltip">设置小雪狐在屏幕中的停靠位置</span>
+                </label>
+                <div class="segmented-control" id="live2dPosControl">
+                  <button data-value="left">左下</button>
+                  <button data-value="right">右下</button>
+                </div>
               </div>
-            </div>
 
-            <div class="setting-item live2d-sub-setting" id="live2d-size-setting">
-              <label>
-                虚拟形象大小
-                <span class="tooltip">调整虚拟形象的显示尺寸</span>
-              </label>
-              <div class="segmented-control" id="live2dSizeControl">
-                <button data-value="small">小</button>
-                <button data-value="medium">中</button>
-                <button data-value="large">大</button>
+              <div class="setting-item live2d-sub-setting" id="live2d-size-setting">
+                <label>
+                  虚拟形象大小
+                  <span class="tooltip">调整虚拟形象的显示尺寸</span>
+                </label>
+                <div class="segmented-control" id="live2dSizeControl">
+                  <button data-value="small">小</button>
+                  <button data-value="medium">中</button>
+                  <button data-value="large">大</button>
+                </div>
               </div>
             </div>
           </div>
@@ -162,14 +171,16 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           </div>
 
           <div class="live2d-sub-settings" id="perfTierSubSettings">
-            <div class="setting-item live2d-sub-setting" id="perf-tier-setting">
-              <label>
-                性能档位
-                <span class="tooltip" id="perfTierTooltip">视觉档仅削减模糊与动效；效率档对旧版内核进行 Web 特性降级</span>
-              </label>
-              <div class="segmented-control" id="perfTierControl">
-                <button type="button" data-value="visual">视觉</button>
-                <button type="button" data-value="efficiency">效率</button>
+            <div class="sub-settings-inner">
+              <div class="setting-item live2d-sub-setting" id="perf-tier-setting">
+                <label>
+                  性能档位
+                  <span class="tooltip" id="perfTierTooltip">视觉档仅削减模糊与动效；效率档对旧版内核进行 Web 特性降级</span>
+                </label>
+                <div class="segmented-control" id="perfTierControl">
+                  <button type="button" data-value="visual">视觉</button>
+                  <button type="button" data-value="efficiency">效率</button>
+                </div>
               </div>
             </div>
           </div>
@@ -298,13 +309,10 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   `;
 
   // 绑定头部按钮
-  const saveRefreshBtn = modalInstance.querySelector('#modalSettingsSaveRefreshBtn');
-  modalInstance.querySelector('#modalSettingsCloseBtn').onclick = () => modalInstance.close();
-  modalInstance.querySelector('#modalSettingsResetBtn').onclick = (e) => {
-    if (typeof window.restoreDefaultSettings === 'function') {
-      window.restoreDefaultSettings(e.currentTarget);
-    }
-  };
+  const primaryActionBtn = modalInstance.querySelector('#modalSettingsResetBtn');
+  const closeOrDiscardBtn = modalInstance.querySelector('#modalSettingsCloseBtn');
+  const faceResetEl = primaryActionBtn ? primaryActionBtn.querySelector('.face-reset') : null;
+  const faceSaveEl = primaryActionBtn ? primaryActionBtn.querySelector('.face-save') : null;
 
   // 绑定 TermsFeed Cookie 首选项
   const cookieBtn = modalInstance.querySelector('#modal_open_preferences_center');
@@ -341,7 +349,8 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   const l2dSubSettings = modalInstance.querySelector('#live2dSubSettings');
   if (l2dSubSettings) {
     const isL2dEnabled = typeof isLive2DEnabled === 'function' ? isLive2DEnabled() : true;
-    l2dSubSettings.style.display = isL2dEnabled ? '' : 'none';
+    l2dSubSettings.classList.toggle('is-open', isL2dEnabled);
+    l2dSubSettings.inert = !isL2dEnabled;
   }
   const compatInfo = typeof getBrowserCompatibilityInfo === 'function' ? getBrowserCompatibilityInfo() : { tier: 'full' };
   const currentSiteMode = typeof getSiteMode === 'function' ? getSiteMode() : 'full';
@@ -364,8 +373,21 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   );
 
   const syncPendingState = () => {
-    if (saveRefreshBtn) {
-      saveRefreshBtn.hidden = !hasPendingRefreshChanges();
+    const hasPending = hasPendingRefreshChanges();
+    if (primaryActionBtn) {
+      primaryActionBtn.classList.toggle('is-save-mode', hasPending);
+      primaryActionBtn.setAttribute('aria-label', hasPending ? '保存并刷新' : '恢复默认');
+    }
+    if (faceResetEl) {
+      faceResetEl.setAttribute('aria-hidden', hasPending ? 'true' : 'false');
+    }
+    if (faceSaveEl) {
+      faceSaveEl.setAttribute('aria-hidden', hasPending ? 'false' : 'true');
+    }
+    if (closeOrDiscardBtn) {
+      closeOrDiscardBtn.classList.toggle('is-discard-mode', hasPending);
+      closeOrDiscardBtn.title = hasPending ? '舍弃未保存的更改' : '关闭';
+      closeOrDiscardBtn.setAttribute('aria-label', hasPending ? '舍弃未保存的更改' : '关闭');
     }
   };
 
@@ -377,8 +399,62 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
     });
   }
 
-  if (saveRefreshBtn) {
-    saveRefreshBtn.onclick = () => {
+  const cdnNameMap = {
+    'auto': '自动',
+    'cf': '线路一 (Cloudflare)',
+    'eo': '线路二 (EdgeOne)'
+  };
+
+  if (closeOrDiscardBtn) {
+    closeOrDiscardBtn.onclick = () => {
+      if (!hasPendingRefreshChanges()) {
+        modalInstance.close();
+        return;
+      }
+      Object.assign(draftState, initialState);
+      if (hdrToggleEl) {
+        hdrToggleEl.checked = initialState.enableHDR;
+      }
+      const compatCtrlEl = modalInstance.querySelector('#compatibilityModeControl');
+      if (compatCtrlEl) {
+        compatCtrlEl.querySelectorAll('button').forEach(b => {
+          b.classList.toggle('active', b.dataset.value === initialState.siteMode);
+        });
+      }
+      const perfTierSubEl = modalInstance.querySelector('#perfTierSubSettings');
+      if (perfTierSubEl) {
+        const isPerf = initialState.siteMode === 'performance';
+        perfTierSubEl.classList.toggle('is-open', isPerf);
+        perfTierSubEl.inert = !isPerf;
+      }
+      const perfTierCtrlEl = modalInstance.querySelector('#perfTierControl');
+      if (perfTierCtrlEl) {
+        perfTierCtrlEl.querySelectorAll('button').forEach(b => {
+          b.classList.toggle('active', b.dataset.value === initialState.perfTier);
+        });
+      }
+      const cdnNameTarget = modalInstance.querySelector('#modalCdnCurrentName');
+      if (cdnNameTarget) {
+        cdnNameTarget.textContent = cdnNameMap[initialState.cdnSource] || '自动';
+      }
+      requestAnimationFrame(() => {
+        if (typeof initSegmentedControls === 'function') {
+          initSegmentedControls();
+        }
+      });
+      syncPendingState();
+      modalInstance.showToast('已舍弃未保存的更改');
+    };
+  }
+
+  if (primaryActionBtn) {
+    primaryActionBtn.onclick = (e) => {
+      if (!hasPendingRefreshChanges()) {
+        if (typeof window.restoreDefaultSettings === 'function') {
+          window.restoreDefaultSettings(e.currentTarget);
+        }
+        return;
+      }
       if (draftState.enableHDR !== initialState.enableHDR) {
         localStorage.setItem('enableHDR', String(draftState.enableHDR));
       }
@@ -409,7 +485,9 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
   const perfTooltipEl = modalInstance.querySelector('#perfTierTooltip');
 
   if (perfTierSub) {
-    perfTierSub.style.display = currentSiteMode === 'performance' ? '' : 'none';
+    const isPerf = currentSiteMode === 'performance';
+    perfTierSub.classList.toggle('is-open', isPerf);
+    perfTierSub.inert = !isPerf;
   }
   if (compatTooltipEl && compatInfo.tier === 'performance') {
     compatTooltipEl.textContent = '当前浏览器内核版本较旧，不支持完整模式，已强制启用性能模式';
@@ -439,7 +517,9 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
         draftState.siteMode = val;
         compatBtns.forEach(b => b.classList.toggle('active', b.dataset.value === val));
         if (perfTierSub) {
-          perfTierSub.style.display = val === 'performance' ? '' : 'none';
+          const isPerf = val === 'performance';
+          perfTierSub.classList.toggle('is-open', isPerf);
+          perfTierSub.inert = !isPerf;
         }
         requestAnimationFrame(() => {
           if (typeof initSegmentedControls === 'function') {

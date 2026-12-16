@@ -345,7 +345,8 @@ window.toggleLive2D = function() {
   // 联动更新设置面板中子项的显示状态
   const subSettings = document.getElementById('live2dSubSettings');
   if (subSettings) {
-    subSettings.style.display = enabled ? '' : 'none';
+    subSettings.classList.toggle('is-open', enabled);
+    subSettings.inert = !enabled;
     if (enabled && typeof initSegmentedControls === 'function') {
       requestAnimationFrame(() => initSegmentedControls());
     }

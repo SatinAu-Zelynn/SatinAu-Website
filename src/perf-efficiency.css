@@ -583,6 +583,17 @@ custom-right-click-menu {
   border: none !important;
 }
 
+.settings-modal-close.is-discard-mode {
+  background: rgba(255, 59, 48, 0.14) !important;
+  color: var(--eff-danger) !important;
+}
+
+.settings-primary-action-btn.is-save-mode {
+  background: rgba(0, 122, 255, 0.14) !important;
+  color: var(--primary-color) !important;
+  border: none !important;
+}
+
 .settings-reset-btn {
   background: rgba(255, 59, 48, 0.14) !important;
   color: var(--eff-danger) !important;
