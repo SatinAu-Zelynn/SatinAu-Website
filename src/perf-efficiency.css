@@ -557,18 +557,31 @@ custom-right-click-menu {
 }
 
 .custom-select-trigger {
-  background: var(--eff-btn-bg) !important;
-  color: var(--word-color) !important;
-  border: 1px solid var(--eff-border) !important;
+  background: transparent !important;
+  color: var(--eff-muted) !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
 }
 
-.custom-options {
+.custom-select-trigger:hover {
+  background: var(--eff-hover) !important;
+  color: var(--word-color) !important;
+}
+
+.custom-options.is-portal {
   background: var(--eff-surface) !important;
   color: var(--word-color) !important;
   border: 1px solid var(--eff-border) !important;
+  filter: none !important;
 }
 
-.custom-option:hover {
+.custom-options.is-portal.is-closing {
+  filter: none !important;
+  transition: opacity 0.16s ease !important;
+}
+
+.custom-option:hover,
+.custom-option.is-selecting {
   background: var(--eff-hover) !important;
 }
 

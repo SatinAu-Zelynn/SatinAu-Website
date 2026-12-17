@@ -3522,126 +3522,199 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 /* ========== 下拉菜单 ========== */
 .setting-item:has(.custom-select-wrapper.open) {
   z-index: 100;
-  position: relative; /* 确保 z-index 生效 */
+  position: relative;
 }
+
 /* 容器定位 */
 .custom-select-wrapper {
   position: relative;
-  user-select: none;
-  width: 160px; /* 控制宽度 */
-}
-
-/* 1. 触发器 (模拟原本的 Select 框) */
-.custom-select-trigger {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
+  justify-content: flex-end;
   align-items: center;
-  padding: 8px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--word-color);
-  line-height: 1.3;
-  
-  background: light-dark(rgba(255, 255, 255, 0.3), rgba(40, 40, 40, 0.6));
-  -webkit-backdrop-filter: var(--filter-blur);
-  backdrop-filter: var(--filter-blur);
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
-  border-radius: var(--border-radius-md);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  
-  cursor: var(--custom-cursor, pointer);
-  transition: all 0.2s ease;
+  user-select: none;
+  width: auto;
+  min-width: 0;
+  flex-shrink: 0;
 }
 
-/* 触发器悬停 */
+/* 1. 触发器 (极简内联文本 + 双箭头) */
+.custom-select-trigger {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-right: -6px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: light-dark(rgba(0, 0, 0, 0.56), rgba(255, 255, 255, 0.56));
+  line-height: 1.3;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+  cursor: var(--custom-cursor, pointer);
+  transition: opacity 0.16s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+/* 触发器悬停与焦点 */
 @media (hover: hover) {
   .custom-select-trigger:hover {
-    background: light-dark(rgba(255, 255, 255, 0.4), rgba(60, 60, 60, 0.75));
+    background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+    color: var(--word-color);
   }
 }
 
-/* 箭头图标 (CSS绘制) */
-.custom-select-trigger .arrow {
-  width: 8px;
-  height: 8px;
-  border-bottom: 2px solid var(--word-color);
-  border-right: 2px solid var(--word-color);
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.3s ease;
-  margin-left: 12px;
-  opacity: 0.7;
+.custom-select-trigger:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
-/* 菜单展开时箭头旋转 */
-.custom-select-wrapper.open .custom-select-trigger .arrow {
-  transform: rotate(225deg) translateY(-2px);
-}
-
-/* 2. 选项列表容器 (默认隐藏) */
-.custom-options {
-  position: absolute;
-  top: calc(100% + 8px); /* 下方留出间距 */
-  left: 0;
-  right: 0;
-  z-index: 3000;
-  
-  background: light-dark(rgba(255, 255, 255), rgba(40, 40, 40));
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
-  border-radius: var(--border-radius-md);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
-  
-  /* 动画初始状态 */
+.custom-select-wrapper.open .custom-select-trigger {
   opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px) scale(0.96);
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  overflow: hidden; /* 圆角裁切 */
+  pointer-events: none;
+}
+
+/* 堆叠上下双箭头图标 */
+.custom-select-trigger .arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: auto;
+  height: auto;
+  border: none;
+  margin: 0;
+  transform: none;
+  opacity: 0.72;
+}
+
+.custom-select-trigger .select-chevron-icon {
+  width: 12px;
+  height: 15px;
+  display: block;
+  stroke: currentColor;
+}
+
+/* 2. 选项列表容器 (未展开时隐藏在容器内，展开时挂载至 body portal) */
+.custom-options {
+  display: none;
+}
+
+.custom-options.is-portal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: fixed;
+  isolation: isolate;
+  z-index: 10025;
+  min-width: 196px;
+  max-width: min(280px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 6px;
+  box-sizing: border-box;
+
+  background: light-dark(rgba(255, 255, 255, 0.62), rgba(40, 40, 44, 0.62));
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.12));
+  border-radius: 22px;
+  box-shadow:
+    0 20px 48px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5)),
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.14)),
+    inset 0 0 0 1px light-dark(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.04));
+
+  overflow: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  pointer-events: none;
 }
 
 /* 列表展开状态 */
-.custom-select-wrapper.open .custom-options {
+.custom-options.is-portal.is-open {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* 列表关闭状态 */
+.custom-options.is-portal.is-closing {
+  pointer-events: none;
 }
 
 /* 3. 单个选项 */
 .custom-option {
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--word-color);
-  cursor: var(--custom-cursor, pointer);
-  transition: background 0.2s ease;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--word-color);
+  background: transparent;
+  cursor: var(--custom-cursor, pointer);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+  outline: none;
 }
 
-/* 选项悬停 */
+/* 选项悬停 / 按下 / 聚焦 */
 @media (hover: hover) {
   .custom-option:hover {
-    background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.1));
-    color: var(--primary-color);
+    background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
   }
+}
+
+.custom-option:active,
+.custom-option.is-selecting,
+.custom-option:focus-visible {
+  background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.11));
 }
 
 /* 选中状态 */
 .custom-option.selected {
-  background: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.05));
-  font-weight: 600;
   color: var(--primary-color);
+  font-weight: 600;
 }
 
-/* 选中的选项后面加个小对勾 */
-.custom-option.selected::after {
-  content: '';
-  width: 6px;
-  height: 10px;
-  border-bottom: 2px solid var(--primary-color);
-  border-right: 2px solid var(--primary-color);
-  transform: rotate(45deg);
-  margin-left: 8px;
+/* 选中的选项右侧 SVG 对勾 */
+.custom-option .select-check-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--primary-color);
+  opacity: 0;
+  transform: scale(0.65);
+  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.custom-option.selected .select-check-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .custom-select-trigger,
+  .custom-options.is-portal,
+  .custom-options.is-portal.is-closing,
+  .custom-option,
+  .custom-option .select-check-icon {
+    transition: none !important;
+    filter: none !important;
+  }
+}
+
+:root.disable-animation .custom-select-trigger,
+:root.disable-animation .custom-options.is-portal,
+:root.disable-animation .custom-options.is-portal.is-closing,
+:root.disable-animation .custom-option,
+:root.disable-animation .custom-option .select-check-icon {
+  transition: none !important;
+  filter: none !important;
 }
 
 /* ========== 评论区样式 ========== */
@@ -6349,16 +6422,20 @@ body.hero-open {
 .web-modal-language {
   grid-column: 1;
   min-width: 0;
+  display: flex;
+  justify-content: flex-start;
 }
 
 .web-modal-language .custom-select-wrapper {
-  width: 100%;
-  max-width: 160px;
+  width: auto;
+  max-width: 180px;
 }
 
 .web-modal-language .custom-select-trigger {
-  padding: 7px 10px;
-  font-size: 13px;
+  margin-right: 0;
+  margin-left: -4px;
+  padding: 6px 10px;
+  font-size: 13.5px;
 }
 
 .web-modal-address {

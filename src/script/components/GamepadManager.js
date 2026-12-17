@@ -247,7 +247,7 @@
     // 排除隐藏的下拉框内部项
     const customOptions = el.closest('.custom-options');
     if (customOptions) {
-      const wrapper = customOptions.closest('.custom-select-wrapper');
+      const wrapper = customOptions._selectWrapper || customOptions.closest('.custom-select-wrapper');
       if (wrapper && !wrapper.classList.contains('open')) return false;
     }
     // 排除未展开的导航下拉菜单项
@@ -624,7 +624,7 @@
     getActiveScopeRoots() {
       // 1. 打开的自定义下拉菜单
       const openSelect = document.querySelector('.custom-select-wrapper.open');
-      if (openSelect) return [openSelect];
+      if (openSelect) return [openSelect._optionsEl || openSelect];
 
       // 2. 顶层 GlobalModal 弹窗
       const topLayer = this.getTopModalLayer();
@@ -836,7 +836,11 @@
       // 1. 关闭已展开的自定义下拉框
       const openSelect = document.querySelector('.custom-select-wrapper.open');
       if (openSelect) {
-        openSelect.classList.remove('open');
+        if (typeof window.closeActiveCustomSelect === 'function') {
+          window.closeActiveCustomSelect();
+        } else {
+          openSelect.classList.remove('open');
+        }
         const trigger = openSelect.querySelector('.custom-select-trigger');
         if (trigger) this.applyFocus(trigger, false);
         this.refreshHud(true);

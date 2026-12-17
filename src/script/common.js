@@ -2407,68 +2407,531 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 2. 通用自定义 Select 组件初始化
+let activeCustomSelect = null;
+let customSelectGlobalBound = false;
+
+let cachedSelectSpringEasing = null;
+
+function buildSpringEasing() {
+  if (cachedSelectSpringEasing) return cachedSelectSpringEasing;
+  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || !CSS.supports('transition-timing-function', 'linear(0, 1)')) {
+    cachedSelectSpringEasing = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+    return cachedSelectSpringEasing;
+  }
+
+  const mass = 1;
+  const stiffness = 320;
+  const damping = 22;
+  const durationSec = 0.42;
+  const omega0 = Math.sqrt(stiffness / mass);
+  const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+  const omegaD = omega0 * Math.sqrt(Math.max(0.0001, 1 - zeta * zeta));
+  const samples = 60;
+  const points = [];
+
+  for (let i = 0; i < samples; i++) {
+    if (i === 0) {
+      points.push('0');
+      continue;
+    }
+    if (i === samples - 1) {
+      points.push('1');
+      continue;
+    }
+    const t = (i / (samples - 1)) * durationSec;
+    const decay = Math.exp(-zeta * omega0 * t);
+    const val = 1 - decay * (Math.cos(omegaD * t) + ((zeta * omega0) / omegaD) * Math.sin(omegaD * t));
+    points.push(val.toFixed(4));
+  }
+
+  cachedSelectSpringEasing = `linear(${points.join(', ')})`;
+  return cachedSelectSpringEasing;
+}
+
+function isCustomSelectMotionDisabled() {
+  return (
+    document.documentElement.classList.contains('disable-animation') ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+    (typeof window.getPerformanceTier === 'function' &&
+      window.getPerformanceTier() === 'efficiency' &&
+      typeof window.getSiteMode === 'function' &&
+      window.getSiteMode() === 'performance')
+  );
+}
+
+window.closeActiveCustomSelect = function(immediate = false) {
+  if (activeCustomSelect && typeof activeCustomSelect.close === 'function') {
+    activeCustomSelect.close(immediate);
+    return true;
+  }
+  return false;
+};
+
+function bindCustomSelectGlobals() {
+  if (customSelectGlobalBound) return;
+  customSelectGlobalBound = true;
+
+  document.addEventListener('click', (e) => {
+    if (!activeCustomSelect) return;
+    if (performance.now() - (activeCustomSelect.openedAt || 0) < 80) return;
+    const { wrapper, optionsContainer, close } = activeCustomSelect;
+    if (wrapper.contains(e.target) || optionsContainer.contains(e.target)) return;
+    close(false);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!activeCustomSelect) return;
+    const { optionsContainer, options, trigger, close } = activeCustomSelect;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(false);
+      if (trigger && typeof trigger.focus === 'function') {
+        trigger.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      close(false);
+      return;
+    }
+
+    if (!options.length) return;
+    const currentIdx = options.indexOf(document.activeElement);
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % options.length;
+      options[nextIdx].focus({ preventScroll: true });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prevIdx = currentIdx <= 0 ? options.length - 1 : currentIdx - 1;
+      options[prevIdx].focus({ preventScroll: true });
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      options[0].focus({ preventScroll: true });
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      options[options.length - 1].focus({ preventScroll: true });
+    } else if ((e.key === 'Enter' || e.key === ' ') && optionsContainer.contains(document.activeElement)) {
+      e.preventDefault();
+      document.activeElement.click();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (activeCustomSelect) activeCustomSelect.close(true);
+  });
+
+  document.addEventListener('scroll', (e) => {
+    if (!activeCustomSelect) return;
+    if (performance.now() - (activeCustomSelect.openedAt || 0) < 180) return;
+    const target = e.target;
+    if (target && activeCustomSelect.optionsContainer.contains(target)) return;
+    const isRelevantScroll =
+      target === document ||
+      target === document.documentElement ||
+      target === document.body ||
+      (target instanceof Element && target.contains(activeCustomSelect.wrapper));
+    if (!isRelevantScroll) return;
+    activeCustomSelect.close(false);
+  }, true);
+
+  window.addEventListener('satin-modal-close', (e) => {
+    if (!activeCustomSelect) return;
+    const closingModal = e && e.detail && e.detail.modal;
+    if (!closingModal || closingModal.contains(activeCustomSelect.wrapper)) {
+      activeCustomSelect.close(true);
+    }
+  });
+}
+
 function initCustomSelect(wrapper, storageKey, callback, initialValue = null) {
+  if (!wrapper || wrapper.dataset.customSelectInit === 'true') return;
+
   const trigger = wrapper.querySelector('.custom-select-trigger');
   const triggerText = wrapper.querySelector('.selected-value');
-  const options = wrapper.querySelectorAll('.custom-option');
-  
+  const optionsContainer = wrapper.querySelector('.custom-options');
+  const options = Array.from(wrapper.querySelectorAll('.custom-option'));
+  if (!trigger || !triggerText || !optionsContainer) return;
+
+  wrapper.dataset.customSelectInit = 'true';
+  bindCustomSelectGlobals();
+
+  // 规范化触发器双箭头图标
+  let arrowEl = trigger.querySelector('.arrow');
+  if (!arrowEl) {
+    arrowEl = document.createElement('div');
+    arrowEl.className = 'arrow';
+    trigger.appendChild(arrowEl);
+  }
+  arrowEl.setAttribute('aria-hidden', 'true');
+  if (!arrowEl.querySelector('.select-chevron-icon')) {
+    arrowEl.innerHTML = '<svg class="select-chevron-icon" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6L6 3L9 6"/><path d="M3 10L6 13L9 10"/></svg>';
+  }
+
+  const getOptionLabel = (opt) => {
+    const labelEl = opt.querySelector('.custom-option-label');
+    return (labelEl ? labelEl.textContent : opt.textContent).trim();
+  };
+
+  // 规范化选项结构与对勾图标
+  options.forEach(opt => {
+    if (!opt.querySelector('.custom-option-label')) {
+      const labelText = opt.textContent.trim();
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'custom-option-label';
+      labelSpan.textContent = labelText;
+      opt.textContent = '';
+      opt.appendChild(labelSpan);
+    }
+    if (!opt.querySelector('.select-check-icon')) {
+      const checkSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      checkSvg.setAttribute('class', 'select-check-icon');
+      checkSvg.setAttribute('aria-hidden', 'true');
+      checkSvg.setAttribute('viewBox', '0 0 16 16');
+      checkSvg.setAttribute('fill', 'none');
+      checkSvg.setAttribute('stroke', 'currentColor');
+      checkSvg.setAttribute('stroke-width', '2.3');
+      checkSvg.setAttribute('stroke-linecap', 'round');
+      checkSvg.setAttribute('stroke-linejoin', 'round');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M3.5 8.5L6.5 11.5L12.5 4.5');
+      checkSvg.appendChild(path);
+      opt.appendChild(checkSvg);
+    }
+    opt.setAttribute('role', 'option');
+    opt.setAttribute('tabindex', '-1');
+  });
+
+  trigger.setAttribute('role', 'button');
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  optionsContainer.setAttribute('role', 'listbox');
+
+  wrapper._optionsEl = optionsContainer;
+  optionsContainer._selectWrapper = wrapper;
+
   // 读取当前设置
   const savedValue = storageKey ? localStorage.getItem(storageKey) : initialValue;
 
   // 更新 UI 显示状态
   let found = false;
   options.forEach(opt => {
-    // 如果有保存的值，按保存的值选中
     if (savedValue && opt.dataset.value === savedValue) {
       opt.classList.add('selected');
-      triggerText.textContent = opt.textContent;
+      opt.setAttribute('aria-selected', 'true');
+      triggerText.textContent = getOptionLabel(opt);
       found = true;
     } else if (!savedValue) {
-      // 如果没有保存的值，保持 HTML 中默认的 selected 类不做变动
-      // 但需要移除其他项的 selected (防止 HTML 结构错误)
-      if (!opt.classList.contains('selected')) {
-        opt.classList.remove('selected');
-      }
+      const isSelected = opt.classList.contains('selected');
+      opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
     } else {
-      // 有保存值但当前项不匹配
       opt.classList.remove('selected');
+      opt.setAttribute('aria-selected', 'false');
     }
   });
 
-  // 如果没有找到匹配项且没有保存值，确保 triggerText 显示默认选中的文本
   if (!found && !savedValue) {
-    const defaultSel = wrapper.querySelector('.custom-option.selected');
-    if(defaultSel) triggerText.textContent = defaultSel.textContent;
+    const defaultSel = wrapper.querySelector('.custom-option.selected') || options[0];
+    if (defaultSel) {
+      defaultSel.classList.add('selected');
+      defaultSel.setAttribute('aria-selected', 'true');
+      triggerText.textContent = getOptionLabel(defaultSel);
+    }
   }
+
+  let openTimer = null;
+  let closeTimer = null;
+  let selectTimer = null;
+  let currentAnim = null;
+  let currentFadeAnim = null;
+  let isClosing = false;
+
+  const cancelAnimations = () => {
+    if (currentAnim) {
+      try { currentAnim.cancel(); } catch (e) {}
+      currentAnim = null;
+    }
+    if (currentFadeAnim) {
+      try { currentFadeAnim.cancel(); } catch (e) {}
+      currentFadeAnim = null;
+    }
+    if (typeof optionsContainer.getAnimations === 'function') {
+      optionsContainer.getAnimations().forEach(a => {
+        try { a.cancel(); } catch (e) {}
+      });
+    }
+  };
+
+  const clearTimers = () => {
+    clearTimeout(openTimer);
+    clearTimeout(closeTimer);
+    clearTimeout(selectTimer);
+    openTimer = null;
+    closeTimer = null;
+    selectTimer = null;
+  };
+
+  const finalizeClose = () => {
+    clearTimers();
+    cancelAnimations();
+    isClosing = false;
+    optionsContainer.classList.remove('is-portal', 'is-open', 'is-closing');
+    optionsContainer.style.height = '';
+    optionsContainer.style.left = '';
+    optionsContainer.style.top = '';
+    optionsContainer.style.transformOrigin = '';
+    optionsContainer.style.opacity = '';
+    optionsContainer.style.transform = '';
+    optionsContainer.style.filter = '';
+    optionsContainer.style.overflowY = '';
+    options.forEach(o => o.classList.remove('is-selecting'));
+
+    if (wrapper.isConnected) {
+      wrapper.appendChild(optionsContainer);
+    } else {
+      optionsContainer.remove();
+    }
+  };
+
+  const closeSelect = (immediate = false) => {
+    clearTimers();
+    cancelAnimations();
+    wrapper.classList.remove('open');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (activeCustomSelect === controller) {
+      activeCustomSelect = null;
+    }
+
+    if (optionsContainer.parentNode !== document.body) {
+      return;
+    }
+
+    if (immediate || isCustomSelectMotionDisabled()) {
+      finalizeClose();
+      return;
+    }
+
+    isClosing = true;
+    optionsContainer.style.height = `${optionsContainer.offsetHeight}px`;
+    optionsContainer.style.overflowY = 'hidden';
+    optionsContainer.classList.remove('is-open');
+    optionsContainer.classList.add('is-closing');
+
+    if (typeof optionsContainer.animate === 'function') {
+      currentAnim = optionsContainer.animate(
+        [
+          { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' },
+          { opacity: 0, filter: 'blur(10px)', transform: 'scale(0.92)' }
+        ],
+        {
+          duration: 180,
+          easing: 'cubic-bezier(0.4, 0, 1, 1)',
+          fill: 'forwards'
+        }
+      );
+      currentAnim.onfinish = () => {
+        finalizeClose();
+      };
+      closeTimer = setTimeout(finalizeClose, 260);
+    } else {
+      closeTimer = setTimeout(finalizeClose, 200);
+    }
+  };
+
+  const openSelect = () => {
+    clearTimers();
+    cancelAnimations();
+    isClosing = false;
+
+    if (activeCustomSelect && activeCustomSelect !== controller) {
+      activeCustomSelect.close(true);
+    }
+    controller.openedAt = performance.now();
+    activeCustomSelect = controller;
+
+    optionsContainer.classList.remove('is-closing', 'is-open');
+    optionsContainer.style.height = 'auto';
+    optionsContainer.style.opacity = '';
+    optionsContainer.style.transform = '';
+    optionsContainer.style.filter = '';
+    optionsContainer.style.overflowY = 'hidden';
+    optionsContainer.classList.add('is-portal');
+    document.body.appendChild(optionsContainer);
+
+    wrapper.classList.add('open');
+    trigger.setAttribute('aria-expanded', 'true');
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const rawHeight = optionsContainer.scrollHeight;
+    const maxAllowedHeight = Math.max(120, window.innerHeight - 24);
+    const targetHeight = Math.min(rawHeight, maxAllowedHeight);
+    const targetWidth = optionsContainer.offsetWidth;
+
+    const left = Math.min(
+      window.innerWidth - 12 - targetWidth,
+      Math.max(12, triggerRect.right + 6 - targetWidth)
+    );
+
+    let top = triggerRect.top - 6;
+    if (top + targetHeight > window.innerHeight - 12) {
+      top = Math.max(12, window.innerHeight - 12 - targetHeight);
+    }
+
+    const originX = Math.round(Math.max(16, triggerRect.right - left - 14));
+    const originY = Math.round(Math.max(16, Math.min(40, triggerRect.top + triggerRect.height / 2 - top)));
+
+    optionsContainer.style.left = `${left}px`;
+    optionsContainer.style.top = `${top}px`;
+    optionsContainer.style.transformOrigin = `${originX}px ${originY}px`;
+
+    if (isCustomSelectMotionDisabled() || typeof optionsContainer.animate !== 'function') {
+      optionsContainer.style.height = rawHeight > maxAllowedHeight ? `${targetHeight}px` : 'auto';
+      if (rawHeight > maxAllowedHeight) {
+        optionsContainer.style.overflowY = 'auto';
+      }
+      optionsContainer.classList.add('is-open');
+      return;
+    }
+
+    const firstOption = options[0];
+    const rowH = Math.min(targetHeight, firstOption ? (firstOption.offsetHeight + 12) : 52);
+
+    optionsContainer.classList.add('is-open');
+    optionsContainer.style.height = `${targetHeight}px`;
+
+    const settleHeight = () => {
+      if (!wrapper.classList.contains('open')) return;
+      if (rawHeight > maxAllowedHeight) {
+        optionsContainer.style.height = `${targetHeight}px`;
+        optionsContainer.style.overflowY = 'auto';
+      } else {
+        optionsContainer.style.height = 'auto';
+      }
+    };
+
+    try {
+      currentAnim = optionsContainer.animate(
+        [
+          { transform: 'scale(0.55)', height: `${rowH}px` },
+          { transform: 'scale(1)', height: `${targetHeight}px` }
+        ],
+        {
+          duration: 420,
+          easing: buildSpringEasing(),
+          fill: 'none'
+        }
+      );
+      currentFadeAnim = optionsContainer.animate(
+        [
+          { opacity: 0 },
+          { opacity: 1 }
+        ],
+        {
+          duration: 160,
+          easing: 'ease-out',
+          fill: 'none'
+        }
+      );
+
+      currentAnim.onfinish = () => {
+        currentAnim = null;
+        settleHeight();
+      };
+      currentFadeAnim.onfinish = () => {
+        currentFadeAnim = null;
+      };
+      openTimer = setTimeout(settleHeight, 440);
+    } catch (e) {
+      settleHeight();
+    }
+  };
+
+  const controller = {
+    wrapper,
+    trigger,
+    optionsContainer,
+    options,
+    openedAt: 0,
+    close: closeSelect
+  };
 
   // 点击触发器：切换开关
   trigger.addEventListener('click', (e) => {
-    e.stopPropagation(); 
-    wrapper.classList.toggle('open');
+    e.stopPropagation();
+    if (wrapper.classList.contains('open')) {
+      closeSelect(false);
+    } else {
+      openSelect();
+    }
   });
+
+  // 键盘操作触发器
+  trigger.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!wrapper.classList.contains('open')) {
+        openSelect();
+        const focusTarget = optionsContainer.querySelector('.custom-option.selected') || options[0];
+        if (focusTarget) focusTarget.focus({ preventScroll: true });
+      }
+    }
+  });
+
+  // 阻止菜单容器内部点击与触屏/滚轮滚动穿透到底层弹窗或页面
+  optionsContainer.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  optionsContainer.addEventListener('touchmove', (e) => {
+    e.stopPropagation();
+    if (optionsContainer.scrollHeight <= optionsContainer.clientHeight + 1) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  optionsContainer.addEventListener('wheel', (e) => {
+    e.stopPropagation();
+    if (optionsContainer.scrollHeight <= optionsContainer.clientHeight + 1) {
+      e.preventDefault();
+    }
+  }, { passive: false });
 
   // 点击选项
   options.forEach(option => {
     option.addEventListener('click', (e) => {
       e.stopPropagation();
-      
-      options.forEach(o => o.classList.remove('selected'));
-      option.classList.add('selected');
-      triggerText.textContent = option.textContent;
-      wrapper.classList.remove('open');
-      
+      if (isClosing) return;
+
+      if (option.classList.contains('selected')) {
+        closeSelect(false);
+        return;
+      }
+
+      options.forEach(o => {
+        o.classList.remove('selected', 'is-selecting');
+        o.setAttribute('aria-selected', 'false');
+      });
+      option.classList.add('selected', 'is-selecting');
+      option.setAttribute('aria-selected', 'true');
+      triggerText.textContent = getOptionLabel(option);
+
       const val = option.dataset.value;
       if (storageKey) localStorage.setItem(storageKey, val);
-      
+
       if (typeof callback === 'function') {
         callback(val);
       }
-    });
-  });
 
-  // 点击页面空白处关闭菜单
-  document.addEventListener('click', () => {
-    wrapper.classList.remove('open');
+      clearTimeout(selectTimer);
+      selectTimer = setTimeout(() => {
+        closeSelect(false);
+      }, isCustomSelectMotionDisabled() ? 0 : 120);
+    });
   });
 }
 

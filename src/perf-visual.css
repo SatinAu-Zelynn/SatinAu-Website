@@ -157,3 +157,11 @@ pre,
 .object-menu-panel {
   background: light-dark(#ffffff, #1e1e1e) !important;
 }
+
+.custom-options.is-portal {
+  background: light-dark(#ffffff, #26262a) !important;
+}
+
+.custom-options.is-portal.is-closing {
+  filter: none !important;
+}

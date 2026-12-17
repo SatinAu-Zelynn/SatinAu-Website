@@ -65,15 +65,20 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           </label>
           
           <div class="custom-select-wrapper" id="fontSelectComponent">
-            <div class="custom-select-trigger" tabindex="0">
+            <div class="custom-select-trigger" tabindex="0" role="combobox" aria-haspopup="listbox" aria-expanded="false">
               <span class="selected-value">无衬线 (推荐)</span>
-              <div class="arrow"></div>
+              <div class="arrow" aria-hidden="true">
+                <svg class="select-chevron-icon" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6L6 3L9 6"></path>
+                  <path d="M3 10L6 13L9 10"></path>
+                </svg>
+              </div>
             </div>
             
-            <div class="custom-options">
-              <div class="custom-option selected" data-value="sans" style="font-family: var(--font-sans);">无衬线 (推荐)</div>
-              <div class="custom-option" data-value="serif" style="font-family: var(--font-serif);">衬线体</div>
-              <div class="custom-option" data-value="system" style="font-family: var(--font-system);">系统字体</div>
+            <div class="custom-options" role="listbox">
+              <div class="custom-option selected" data-value="sans" role="option" aria-selected="true" style="font-family: var(--font-sans);">无衬线 (推荐)</div>
+              <div class="custom-option" data-value="serif" role="option" aria-selected="false" style="font-family: var(--font-serif);">衬线体</div>
+              <div class="custom-option" data-value="system" role="option" aria-selected="false" style="font-family: var(--font-system);">系统字体</div>
             </div>
           </div>
         </div>

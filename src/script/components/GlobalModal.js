@@ -45,8 +45,14 @@ class GlobalModal extends HTMLElement {
 
   bindEvents() {
     document.addEventListener('keydown', (e) => {
-      // 按 Escape 键时，如果图片查看器正在显示则跳过；如果最顶层弹窗正处于全屏模式，优先退出全屏；否则关闭弹窗
+      // 按 Escape 键时，优先关闭已展开的自定义下拉框；如果图片查看器正在显示则跳过；如果最顶层弹窗正处于全屏模式，优先退出全屏；否则关闭弹窗
       if (e.key === 'Escape') {
+        if (document.querySelector('.custom-select-wrapper.open')) {
+          if (typeof window.closeActiveCustomSelect === 'function') {
+            window.closeActiveCustomSelect();
+          }
+          return;
+        }
         if (document.body && document.body.classList.contains('viewer-open')) return;
         const activeLayers = this.layers.filter(l => !l.isClosing);
         if (activeLayers.length === 0) return;
@@ -876,13 +882,18 @@ class GlobalModal extends HTMLElement {
       ? `
         <div class="web-modal-language">
           <div class="custom-select-wrapper" id="webModalLanguageSelect">
-            <div class="custom-select-trigger" tabindex="0">
+            <div class="custom-select-trigger" tabindex="0" role="combobox" aria-haspopup="listbox" aria-expanded="false">
               <span class="selected-value"></span>
-              <div class="arrow"></div>
+              <div class="arrow" aria-hidden="true">
+                <svg class="select-chevron-icon" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6L6 3L9 6"></path>
+                  <path d="M3 10L6 13L9 10"></path>
+                </svg>
+              </div>
             </div>
-            <div class="custom-options">
+            <div class="custom-options" role="listbox">
               ${languageSelector.options.map(option => `
-                <div class="custom-option${option.value === languageSelector.defaultValue ? ' selected' : ''}" data-value="${option.value}">${option.label}</div>
+                <div class="custom-option${option.value === languageSelector.defaultValue ? ' selected' : ''}" data-value="${option.value}" role="option" aria-selected="${option.value === languageSelector.defaultValue ? 'true' : 'false'}">${option.label}</div>
               `).join('')}
             </div>
           </div>
