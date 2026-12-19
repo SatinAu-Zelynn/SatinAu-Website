@@ -2906,6 +2906,7 @@ html:has(body#blog-page) {
 .live2d-sub-settings > .sub-settings-inner {
   overflow: hidden;
   min-height: 0;
+  transition: overflow 0s step-end;
 }
 
 .live2d-sub-settings.is-open {
@@ -2914,8 +2915,14 @@ html:has(body#blog-page) {
   border-top-color: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
 }
 
+.live2d-sub-settings.is-open > .sub-settings-inner {
+  overflow: visible;
+  transition: overflow 0s step-end 0.34s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .live2d-sub-settings {
+  .live2d-sub-settings,
+  .live2d-sub-settings > .sub-settings-inner {
     transition: none;
   }
 }
@@ -3596,50 +3603,190 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   stroke: currentColor;
 }
 
-/* 2. 选项列表容器 (未展开时隐藏在容器内，展开时挂载至 body portal) */
+/* ========== 统一类液态玻璃浮动菜单令牌（选择菜单 / 通用右键菜单 / 对象右键菜单） ========== */
+:root {
+  --satin-menu-bg: light-dark(rgba(255, 255, 255, 0.62), rgba(40, 40, 44, 0.62));
+  --satin-menu-backdrop: blur(30px) saturate(190%);
+  --satin-menu-border: 1px solid light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.12));
+  --satin-menu-radius: 22px;
+  --satin-menu-padding: 6px;
+  --satin-menu-shadow:
+    0 20px 48px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5)),
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.14)),
+    inset 0 0 0 1px light-dark(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.04));
+  --satin-menu-color: var(--word-color);
+  --satin-menu-muted-color: light-dark(rgba(17, 17, 17, 0.52), rgba(245, 245, 245, 0.52));
+  --satin-menu-divider-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+  --satin-menu-item-radius: 14px;
+  --satin-menu-item-hover-bg: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+  --satin-menu-item-active-bg: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.11));
+}
+
+/* 2. 统一全局菜单面板与选项列表容器（选择菜单 / 通用右键菜单 / 对象右键菜单共用） */
 .custom-options {
   display: none;
 }
 
-.custom-options.is-portal {
+.global-menu-panel,
+.custom-options.is-portal,
+.object-menu-panel {
   display: flex;
   flex-direction: column;
   gap: 2px;
   position: fixed;
   isolation: isolate;
-  z-index: 10025;
-  min-width: 196px;
-  max-width: min(280px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 6px;
+  padding: var(--satin-menu-padding);
   box-sizing: border-box;
 
-  background: light-dark(rgba(255, 255, 255, 0.62), rgba(40, 40, 44, 0.62));
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
-  backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.12));
-  border-radius: 22px;
-  box-shadow:
-    0 20px 48px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5)),
-    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.14)),
-    inset 0 0 0 1px light-dark(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.04));
+  background: var(--satin-menu-bg);
+  -webkit-backdrop-filter: var(--satin-menu-backdrop);
+  backdrop-filter: var(--satin-menu-backdrop);
+  border: var(--satin-menu-border);
+  border-radius: var(--satin-menu-radius);
+  box-shadow: var(--satin-menu-shadow);
+  color: var(--satin-menu-color);
 
   overflow: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  user-select: none;
   pointer-events: none;
 }
 
+.global-menu-context {
+  z-index: 10010;
+  min-width: 196px;
+  max-width: min(290px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+
+.global-menu-sub {
+  z-index: 10011;
+  min-width: 186px;
+  max-width: min(280px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+
+.custom-options.is-portal {
+  z-index: 10025;
+  min-width: 196px;
+  max-width: min(280px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+
 /* 列表展开状态 */
-.custom-options.is-portal.is-open {
+.global-menu-panel.is-open,
+.custom-options.is-portal.is-open,
+.object-menu-panel.show {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
 }
 
 /* 列表关闭状态 */
-.custom-options.is-portal.is-closing {
+.global-menu-panel.is-closing,
+.custom-options.is-portal.is-closing,
+.object-menu-panel.is-closing {
   pointer-events: none;
+}
+
+.global-menu-header {
+  padding: 6px 14px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--satin-menu-muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.global-menu-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--satin-menu-item-radius);
+  background: transparent;
+  color: var(--satin-menu-color);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+  cursor: var(--custom-cursor, pointer);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.global-menu-item.expanded {
+  background: var(--satin-menu-item-hover-bg);
+}
+
+@media (hover: hover) {
+  .global-menu-item:hover {
+    background: var(--satin-menu-item-hover-bg);
+  }
+}
+
+.global-menu-item:active,
+.global-menu-item:focus-visible {
+  background: var(--satin-menu-item-active-bg);
+}
+
+.global-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.global-menu-icon i {
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+}
+
+.global-menu-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.object-menu-panel .global-menu-icon svg {
+  fill: none;
+}
+
+.global-menu-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.global-menu-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding-left: 10px;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.global-menu-divider {
+  height: 1px;
+  margin: 4px 10px;
+  background: var(--satin-menu-divider-color);
+  flex-shrink: 0;
 }
 
 /* 3. 单个选项 */
@@ -3651,11 +3798,11 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--satin-menu-item-radius);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.3;
-  color: var(--word-color);
+  color: var(--satin-menu-color);
   background: transparent;
   cursor: var(--custom-cursor, pointer);
   transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
@@ -3665,14 +3812,14 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 /* 选项悬停 / 按下 / 聚焦 */
 @media (hover: hover) {
   .custom-option:hover {
-    background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+    background: var(--satin-menu-item-hover-bg);
   }
 }
 
 .custom-option:active,
 .custom-option.is-selecting,
 .custom-option:focus-visible {
-  background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.11));
+  background: var(--satin-menu-item-active-bg);
 }
 
 /* 选中状态 */
@@ -3699,20 +3846,32 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 
 @media (prefers-reduced-motion: reduce) {
   .custom-select-trigger,
+  .global-menu-panel,
+  .global-menu-panel.is-closing,
+  .global-menu-item,
   .custom-options.is-portal,
   .custom-options.is-portal.is-closing,
   .custom-option,
-  .custom-option .select-check-icon {
+  .custom-option .select-check-icon,
+  .object-menu-panel,
+  .object-menu-panel.is-closing,
+  .object-menu-item {
     transition: none !important;
     filter: none !important;
   }
 }
 
 :root.disable-animation .custom-select-trigger,
+:root.disable-animation .global-menu-panel,
+:root.disable-animation .global-menu-panel.is-closing,
+:root.disable-animation .global-menu-item,
 :root.disable-animation .custom-options.is-portal,
 :root.disable-animation .custom-options.is-portal.is-closing,
 :root.disable-animation .custom-option,
-:root.disable-animation .custom-option .select-check-icon {
+:root.disable-animation .custom-option .select-check-icon,
+:root.disable-animation .object-menu-panel,
+:root.disable-animation .object-menu-panel.is-closing,
+:root.disable-animation .object-menu-item {
   transition: none !important;
   filter: none !important;
 }
@@ -6913,71 +7072,34 @@ iframe#webFrame {
   opacity: 1 !important; 
 }
 
-/* 悬浮菜单 (使用 JS 控制 .show 类) */
+/* Live2D 悬浮菜单：复用统一 .global-menu-panel 类液态玻璃样式与动效，仅覆盖锚点定位 */
 .live2d-menu {
   position: absolute;
-  top: -8px;
-  right: -8px;
-  left: auto;
-  background: light-dark(rgba(255, 255, 255, 0.65), rgba(40, 40, 40, 0.65));
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
-  border-radius: var(--border-radius-md);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  
-  opacity: 0;
-  transform: translateY(10px) scale(0.95);
-  transform-origin: top right;
-  pointer-events: none;
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  top: 0;
+  bottom: 48px;
+  margin: auto 0;
+  height: fit-content;
+  left: calc(100% - 28px);
+  right: auto;
+  min-width: 0;
+  width: max-content;
   z-index: 1001;
 }
 
 #live2d-wrapper.pos-right .live2d-menu {
-  right: auto;
-  left: -8px;
-  transform-origin: top left;
+  left: auto;
+  right: calc(100% - 28px);
 }
 
 .live2d-menu.show {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  visibility: visible;
   pointer-events: auto;
 }
 
-.live2d-menu-btn {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: var(--border-radius-sm);
-  cursor: var(--custom-cursor, pointer);
-  color: var(--word-color);
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  user-select: none;
-}
-
-@media (hover: hover) {
-  .live2d-menu-btn:hover {
-    background: light-dark(rgba(0,0,0,0.06), rgba(255,255,255,0.15));
-    color: var(--primary-color);
-    transform: scale(1.02);
-  }
-}
-
-.live2d-menu-btn:active {
-  transform: scale(0.95);
-}
-
-.live2d-menu-divider {
-  height: 1px;
-  background: light-dark(rgba(0,0,0,0.08), rgba(255,255,255,0.1));
-  margin: 2px 0;
+.live2d-menu .live2d-menu-btn {
+  padding: 7px 11px;
+  font-size: 13px;
 }
 
 @media (max-width: 768px) {
@@ -8860,68 +8982,60 @@ html.gamepad-active .gamepad-hud {
 }
 
 .object-menu-panel {
-  position: fixed;
   z-index: 10022;
   min-width: 210px;
   max-width: min(290px, calc(100vw - 28px));
-  padding: 6px;
-  border-radius: 16px;
-  background: light-dark(rgba(255, 255, 255, 0.78), rgba(32, 32, 36, 0.78));
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.14));
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
-  backdrop-filter: blur(26px) saturate(180%);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.18), 0 4px 14px rgba(0, 0, 0, 0.08);
-  color: light-dark(#111, #f5f5f5);
-  opacity: 0;
-  transform: scale(0.84);
-  transition: opacity 0.22s ease, transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
-  user-select: none;
-  box-sizing: border-box;
+  max-height: calc(100dvh - 28px);
+  pointer-events: none;
 }
 
 .object-menu-panel.show {
   opacity: 1;
-  transform: scale(1);
+  pointer-events: auto;
 }
 
 .object-menu-header {
-  padding: 6px 12px 5px;
+  padding: 6px 14px 4px;
   font-size: 12px;
   font-weight: 600;
-  color: light-dark(rgba(17, 17, 17, 0.52), rgba(245, 245, 245, 0.52));
+  color: var(--satin-menu-muted-color);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .object-menu-item {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--satin-menu-item-radius);
   background: transparent;
   color: inherit;
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.3;
   text-align: left;
-  cursor: pointer;
-  transition: background-color 0.18s ease, transform 0.15s ease;
+  cursor: var(--custom-cursor, pointer);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
   box-sizing: border-box;
+  outline: none;
 }
 
 @media (hover: hover) {
   .object-menu-item:hover {
-    background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.12));
+    background: var(--satin-menu-item-hover-bg);
   }
 }
 
-.object-menu-item:active {
-  background: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.18));
-  transform: scale(0.97);
+.object-menu-item:active,
+.object-menu-item:focus-visible {
+  background: var(--satin-menu-item-active-bg);
 }
 
 .object-menu-icon {
@@ -8935,8 +9049,8 @@ html.gamepad-active .gamepad-hud {
 }
 
 .object-menu-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .object-menu-label {
@@ -8949,7 +9063,7 @@ html.gamepad-active .gamepad-hud {
 .object-menu-divider {
   height: 1px;
   margin: 4px 10px;
-  background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+  background: var(--satin-menu-divider-color);
 }
 
 .obj-menu-pressing {

@@ -166,7 +166,6 @@ pre,
 .post-actions .back-button,
 .satin-notify-card,
 .hero-surface,
-.live2d-menu,
 .l2d-chat-surface,
 .mobile-ai-chat-sheet,
 .mobile-ai-input-trigger,
@@ -447,16 +446,7 @@ body.viewer-open {
   background: var(--eff-surface-alt) !important;
 }
 
-custom-right-click-menu {
-  --menu-bg: var(--eff-surface) !important;
-  --menu-border: 1px solid var(--eff-border) !important;
-  --menu-backdrop: none !important;
-  --transition-speed: 0.01s !important;
-  --item-hover-bg: var(--eff-hover) !important;
-  --text-color: var(--word-color) !important;
-  --header-color: #888888 !important;
-  --divider-color: var(--eff-border) !important;
-}
+/* 统一全局菜单组件在效率档下继承上述 .global-menu-panel 覆盖 */
 
 /* 常驻提示通知 */
 .satin-notify-card.compat-persistent-notify {
@@ -568,21 +558,38 @@ custom-right-click-menu {
   color: var(--word-color) !important;
 }
 
-.custom-options.is-portal {
+.global-menu-panel,
+.custom-options.is-portal,
+.object-menu-panel {
   background: var(--eff-surface) !important;
   color: var(--word-color) !important;
   border: 1px solid var(--eff-border) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   filter: none !important;
 }
 
-.custom-options.is-portal.is-closing {
+.global-menu-panel.is-closing,
+.custom-options.is-portal.is-closing,
+.object-menu-panel.is-closing {
   filter: none !important;
   transition: opacity 0.16s ease !important;
 }
 
+.global-menu-item:hover,
+.global-menu-item.expanded,
 .custom-option:hover,
-.custom-option.is-selecting {
+.custom-option.is-selecting,
+.object-menu-item:hover {
   background: var(--eff-hover) !important;
+}
+
+.global-menu-header {
+  color: var(--eff-muted) !important;
+}
+
+.global-menu-divider {
+  background: var(--eff-border) !important;
 }
 
 .custom-option.selected {
@@ -628,12 +635,6 @@ footer a {
 
 .object-menu-backdrop {
   background: rgba(18, 20, 26, 0.72) !important;
-}
-
-.object-menu-panel {
-  background: var(--eff-surface) !important;
-  border: 1px solid var(--eff-border) !important;
-  color: var(--word-color) !important;
 }
 
 .object-menu-header {

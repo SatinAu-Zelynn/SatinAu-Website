@@ -847,17 +847,21 @@
         return;
       }
 
-      // 2. 关闭自定义右键菜单 (CRCMenu)
-      const crcMenu = document.querySelector('custom-right-click-menu');
-      if (crcMenu && crcMenu.isMenuVisible && typeof crcMenu.hideMenu === 'function') {
-        crcMenu.hideMenu();
+      // 2. 关闭统一全局菜单 (GlobalMenu: 右键菜单 / 对象菜单)
+      const globalMenu = document.querySelector('global-menu');
+      if (globalMenu && globalMenu.isMenuVisible && typeof globalMenu.hideMenu === 'function') {
+        globalMenu.hideMenu();
         return;
       }
 
       // 3. 关闭 Live2D 悬浮菜单
       const live2dMenu = document.querySelector('.live2d-menu.show');
       if (live2dMenu) {
-        live2dMenu.classList.remove('show');
+        if (typeof window.__hideLive2DMenu === 'function') {
+          window.__hideLive2DMenu(false);
+        } else {
+          live2dMenu.classList.remove('show');
+        }
         return;
       }
 

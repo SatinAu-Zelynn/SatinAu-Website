@@ -582,8 +582,12 @@
     const panel = ensureDesktopPanel();
     if (!panel) return;
 
-    const menu = wrapper.querySelector(".live2d-menu");
-    if (menu) menu.classList.remove("show");
+    if (typeof window.__hideLive2DMenu === "function") {
+      window.__hideLive2DMenu(true);
+    } else {
+      const menu = wrapper.querySelector(".live2d-menu");
+      if (menu) menu.classList.remove("show");
+    }
 
     desktopOpen = true;
     wrapper.classList.add("chat-open");
@@ -601,8 +605,12 @@
     const wrapper = document.getElementById("live2d-wrapper");
     if (!wrapper) return;
 
-    const menu = wrapper.querySelector(".live2d-menu");
-    if (menu) menu.classList.remove("show");
+    if (typeof window.__hideLive2DMenu === "function") {
+      window.__hideLive2DMenu(true);
+    } else {
+      const menu = wrapper.querySelector(".live2d-menu");
+      if (menu) menu.classList.remove("show");
+    }
 
     wrapper.classList.remove("chat-open");
     const panel = wrapper.querySelector(".l2d-chat-panel");

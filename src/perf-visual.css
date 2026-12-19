@@ -95,7 +95,6 @@ pre,
 .post-actions .back-button,
 .satin-notify-card,
 .hero-surface,
-.live2d-menu,
 .l2d-chat-surface,
 .mobile-ai-chat-sheet,
 .mobile-ai-input-trigger,
@@ -150,18 +149,23 @@ pre,
 }
 
 
+:root {
+  --satin-menu-bg: light-dark(#ffffff, #26262a);
+  --satin-menu-backdrop: none;
+}
+
 .object-menu-backdrop {
   background: light-dark(rgba(245, 247, 251, 0.82), rgba(14, 14, 16, 0.84)) !important;
 }
 
+.global-menu-panel,
+.custom-options.is-portal,
 .object-menu-panel {
-  background: light-dark(#ffffff, #1e1e1e) !important;
+  background: var(--satin-menu-bg) !important;
 }
 
-.custom-options.is-portal {
-  background: light-dark(#ffffff, #26262a) !important;
-}
-
-.custom-options.is-portal.is-closing {
+.global-menu-panel.is-closing,
+.custom-options.is-portal.is-closing,
+.object-menu-panel.is-closing {
   filter: none !important;
 }

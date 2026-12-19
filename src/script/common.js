@@ -1133,8 +1133,7 @@ window.hidePageLoading = PageTransitionGate.hidePageLoading;
     if (pathname.endsWith('/footer.js') && customElements.get('site-footer')) return true;
     if (pathname.endsWith('/GlobalModal.js') && customElements.get('global-modal')) return true;
     if (pathname.endsWith('/SettingsModal.js') && typeof window.mountSettingsToModal === 'function') return true;
-    if (pathname.endsWith('/CRCMenu.js') && customElements.get('custom-right-click-menu')) return true;
-    if (pathname.endsWith('/ObjectContextMenu.js') && window.ObjectContextMenu) return true;
+    if (pathname.endsWith('/GlobalMenu.js') && customElements.get('global-menu')) return true;
     if (pathname.endsWith('/CookieConsent.js') && window.cookieconsent) return true;
     return false;
   }
@@ -1333,7 +1332,9 @@ window.hidePageLoading = PageTransitionGate.hidePageLoading;
     const nextNormalizedPath = normalizePathname(targetUrl.pathname);
 
     // 关闭所有打开的浮层菜单
-    if (window.ObjectContextMenu && typeof window.ObjectContextMenu.close === 'function') {
+    if (window.GlobalMenu && typeof window.GlobalMenu.closeAll === 'function') {
+      window.GlobalMenu.closeAll(true);
+    } else if (window.ObjectContextMenu && typeof window.ObjectContextMenu.close === 'function') {
       window.ObjectContextMenu.close(true);
     }
     if (typeof closeMoreMenu === 'function') closeMoreMenu();
@@ -2305,31 +2306,16 @@ function getCustomMenuSetting() {
     return setting === null ? true : setting === 'true';
 }
 
-// 初始化菜单实例并根据设置挂载/卸载
+// 初始化菜单实例并根据设置挂载/卸载（委托给统一组件 GlobalMenu）
 function initCustomRightClickMenu() {
-    // 检查 CustomRightClickMenu 类是否可用 (来自 CRCMenu.js)
-    if (typeof CustomRightClickMenu === 'undefined') {
-        console.warn('CRCMenu.js 未加载或类名不正确。');
-        return;
-    }
-
-    // 实例化菜单（CustomRightClickMenu是单例模式）
-    if (!customMenuInstance) {
-        // 确保 Web Component 已定义（CRCMenu.js 应该自行注册）
-        if (!customElements.get('custom-right-click-menu')) {
-             customElements.define('custom-right-click-menu', CustomRightClickMenu);
-        }
-        customMenuInstance = new CustomRightClickMenu({});
-        // 将 Web Component 添加到 body 中
-        document.body.appendChild(customMenuInstance);
-    }
-    
-    // 检查设置，决定是 mount 还是 unmount
+    const gm = window.GlobalMenu || document.querySelector('global-menu');
+    if (!gm) return;
+    customMenuInstance = gm;
     const isEnabled = getCustomMenuSetting();
-    if (isEnabled) {
-        customMenuInstance.mount();
-    } else {
-        customMenuInstance.unmount();
+    if (isEnabled && typeof gm.mountContextMenu === 'function') {
+        gm.mountContextMenu();
+    } else if (!isEnabled && typeof gm.unmountContextMenu === 'function') {
+        gm.unmountContextMenu();
     }
 }
 
@@ -2341,31 +2327,26 @@ function loadCustomRightClickMenuSetting() {
     }
 }
 
-// 设置开关的 onChange 事件处理函数 (在 settings.html 中调用)
+// 设置开关的 onChange 事件处理函数
 window.toggleCustomRightClickMenu = function() {
     const toggleEl = document.getElementById('customRightClickMenuToggle');
     if (!toggleEl) return;
 
     const isChecked = toggleEl.checked;
-    
-    // 1. 保存设置到 localStorage
     localStorage.setItem(CUSTOM_MENU_KEY, isChecked);
-    
-    // 2. 实时应用设置
-    if (customMenuInstance) {
-        if (isChecked) {
-            customMenuInstance.mount();
+
+    const gm = window.GlobalMenu || document.querySelector('global-menu');
+    if (gm) {
+        if (isChecked && typeof gm.mountContextMenu === 'function') {
+            gm.mountContextMenu();
             showToast("自定义右键菜单：已启用");
         } else {
-            customMenuInstance.unmount();
-            if (window.ObjectContextMenu && typeof window.ObjectContextMenu.close === 'function') {
-                window.ObjectContextMenu.close(true);
-            }
+            if (typeof gm.unmountContextMenu === 'function') gm.unmountContextMenu();
+            if (typeof gm.closeObjectMenu === 'function') gm.closeObjectMenu(true);
             showToast("自定义右键菜单：已禁用");
         }
     } else {
-         // 如果实例还未创建，则初始化它
-         initCustomRightClickMenu();
+        initCustomRightClickMenu();
     }
 };
 
@@ -2405,535 +2386,6 @@ document.addEventListener('DOMContentLoaded', () => {
     applyFontMode(savedMode);
   }
 });
-
-// 2. 通用自定义 Select 组件初始化
-let activeCustomSelect = null;
-let customSelectGlobalBound = false;
-
-let cachedSelectSpringEasing = null;
-
-function buildSpringEasing() {
-  if (cachedSelectSpringEasing) return cachedSelectSpringEasing;
-  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || !CSS.supports('transition-timing-function', 'linear(0, 1)')) {
-    cachedSelectSpringEasing = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
-    return cachedSelectSpringEasing;
-  }
-
-  const mass = 1;
-  const stiffness = 320;
-  const damping = 22;
-  const durationSec = 0.42;
-  const omega0 = Math.sqrt(stiffness / mass);
-  const zeta = damping / (2 * Math.sqrt(stiffness * mass));
-  const omegaD = omega0 * Math.sqrt(Math.max(0.0001, 1 - zeta * zeta));
-  const samples = 60;
-  const points = [];
-
-  for (let i = 0; i < samples; i++) {
-    if (i === 0) {
-      points.push('0');
-      continue;
-    }
-    if (i === samples - 1) {
-      points.push('1');
-      continue;
-    }
-    const t = (i / (samples - 1)) * durationSec;
-    const decay = Math.exp(-zeta * omega0 * t);
-    const val = 1 - decay * (Math.cos(omegaD * t) + ((zeta * omega0) / omegaD) * Math.sin(omegaD * t));
-    points.push(val.toFixed(4));
-  }
-
-  cachedSelectSpringEasing = `linear(${points.join(', ')})`;
-  return cachedSelectSpringEasing;
-}
-
-function isCustomSelectMotionDisabled() {
-  return (
-    document.documentElement.classList.contains('disable-animation') ||
-    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
-    (typeof window.getPerformanceTier === 'function' &&
-      window.getPerformanceTier() === 'efficiency' &&
-      typeof window.getSiteMode === 'function' &&
-      window.getSiteMode() === 'performance')
-  );
-}
-
-window.closeActiveCustomSelect = function(immediate = false) {
-  if (activeCustomSelect && typeof activeCustomSelect.close === 'function') {
-    activeCustomSelect.close(immediate);
-    return true;
-  }
-  return false;
-};
-
-function bindCustomSelectGlobals() {
-  if (customSelectGlobalBound) return;
-  customSelectGlobalBound = true;
-
-  document.addEventListener('click', (e) => {
-    if (!activeCustomSelect) return;
-    if (performance.now() - (activeCustomSelect.openedAt || 0) < 80) return;
-    const { wrapper, optionsContainer, close } = activeCustomSelect;
-    if (wrapper.contains(e.target) || optionsContainer.contains(e.target)) return;
-    close(false);
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (!activeCustomSelect) return;
-    const { optionsContainer, options, trigger, close } = activeCustomSelect;
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      close(false);
-      if (trigger && typeof trigger.focus === 'function') {
-        trigger.focus({ preventScroll: true });
-      }
-      return;
-    }
-
-    if (e.key === 'Tab') {
-      close(false);
-      return;
-    }
-
-    if (!options.length) return;
-    const currentIdx = options.indexOf(document.activeElement);
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % options.length;
-      options[nextIdx].focus({ preventScroll: true });
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const prevIdx = currentIdx <= 0 ? options.length - 1 : currentIdx - 1;
-      options[prevIdx].focus({ preventScroll: true });
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      options[0].focus({ preventScroll: true });
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      options[options.length - 1].focus({ preventScroll: true });
-    } else if ((e.key === 'Enter' || e.key === ' ') && optionsContainer.contains(document.activeElement)) {
-      e.preventDefault();
-      document.activeElement.click();
-    }
-  });
-
-  window.addEventListener('resize', () => {
-    if (activeCustomSelect) activeCustomSelect.close(true);
-  });
-
-  document.addEventListener('scroll', (e) => {
-    if (!activeCustomSelect) return;
-    if (performance.now() - (activeCustomSelect.openedAt || 0) < 180) return;
-    const target = e.target;
-    if (target && activeCustomSelect.optionsContainer.contains(target)) return;
-    const isRelevantScroll =
-      target === document ||
-      target === document.documentElement ||
-      target === document.body ||
-      (target instanceof Element && target.contains(activeCustomSelect.wrapper));
-    if (!isRelevantScroll) return;
-    activeCustomSelect.close(false);
-  }, true);
-
-  window.addEventListener('satin-modal-close', (e) => {
-    if (!activeCustomSelect) return;
-    const closingModal = e && e.detail && e.detail.modal;
-    if (!closingModal || closingModal.contains(activeCustomSelect.wrapper)) {
-      activeCustomSelect.close(true);
-    }
-  });
-}
-
-function initCustomSelect(wrapper, storageKey, callback, initialValue = null) {
-  if (!wrapper || wrapper.dataset.customSelectInit === 'true') return;
-
-  const trigger = wrapper.querySelector('.custom-select-trigger');
-  const triggerText = wrapper.querySelector('.selected-value');
-  const optionsContainer = wrapper.querySelector('.custom-options');
-  const options = Array.from(wrapper.querySelectorAll('.custom-option'));
-  if (!trigger || !triggerText || !optionsContainer) return;
-
-  wrapper.dataset.customSelectInit = 'true';
-  bindCustomSelectGlobals();
-
-  // 规范化触发器双箭头图标
-  let arrowEl = trigger.querySelector('.arrow');
-  if (!arrowEl) {
-    arrowEl = document.createElement('div');
-    arrowEl.className = 'arrow';
-    trigger.appendChild(arrowEl);
-  }
-  arrowEl.setAttribute('aria-hidden', 'true');
-  if (!arrowEl.querySelector('.select-chevron-icon')) {
-    arrowEl.innerHTML = '<svg class="select-chevron-icon" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6L6 3L9 6"/><path d="M3 10L6 13L9 10"/></svg>';
-  }
-
-  const getOptionLabel = (opt) => {
-    const labelEl = opt.querySelector('.custom-option-label');
-    return (labelEl ? labelEl.textContent : opt.textContent).trim();
-  };
-
-  // 规范化选项结构与对勾图标
-  options.forEach(opt => {
-    if (!opt.querySelector('.custom-option-label')) {
-      const labelText = opt.textContent.trim();
-      const labelSpan = document.createElement('span');
-      labelSpan.className = 'custom-option-label';
-      labelSpan.textContent = labelText;
-      opt.textContent = '';
-      opt.appendChild(labelSpan);
-    }
-    if (!opt.querySelector('.select-check-icon')) {
-      const checkSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      checkSvg.setAttribute('class', 'select-check-icon');
-      checkSvg.setAttribute('aria-hidden', 'true');
-      checkSvg.setAttribute('viewBox', '0 0 16 16');
-      checkSvg.setAttribute('fill', 'none');
-      checkSvg.setAttribute('stroke', 'currentColor');
-      checkSvg.setAttribute('stroke-width', '2.3');
-      checkSvg.setAttribute('stroke-linecap', 'round');
-      checkSvg.setAttribute('stroke-linejoin', 'round');
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', 'M3.5 8.5L6.5 11.5L12.5 4.5');
-      checkSvg.appendChild(path);
-      opt.appendChild(checkSvg);
-    }
-    opt.setAttribute('role', 'option');
-    opt.setAttribute('tabindex', '-1');
-  });
-
-  trigger.setAttribute('role', 'button');
-  trigger.setAttribute('aria-haspopup', 'listbox');
-  trigger.setAttribute('aria-expanded', 'false');
-  optionsContainer.setAttribute('role', 'listbox');
-
-  wrapper._optionsEl = optionsContainer;
-  optionsContainer._selectWrapper = wrapper;
-
-  // 读取当前设置
-  const savedValue = storageKey ? localStorage.getItem(storageKey) : initialValue;
-
-  // 更新 UI 显示状态
-  let found = false;
-  options.forEach(opt => {
-    if (savedValue && opt.dataset.value === savedValue) {
-      opt.classList.add('selected');
-      opt.setAttribute('aria-selected', 'true');
-      triggerText.textContent = getOptionLabel(opt);
-      found = true;
-    } else if (!savedValue) {
-      const isSelected = opt.classList.contains('selected');
-      opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-    } else {
-      opt.classList.remove('selected');
-      opt.setAttribute('aria-selected', 'false');
-    }
-  });
-
-  if (!found && !savedValue) {
-    const defaultSel = wrapper.querySelector('.custom-option.selected') || options[0];
-    if (defaultSel) {
-      defaultSel.classList.add('selected');
-      defaultSel.setAttribute('aria-selected', 'true');
-      triggerText.textContent = getOptionLabel(defaultSel);
-    }
-  }
-
-  let openTimer = null;
-  let closeTimer = null;
-  let selectTimer = null;
-  let currentAnim = null;
-  let currentFadeAnim = null;
-  let isClosing = false;
-
-  const cancelAnimations = () => {
-    if (currentAnim) {
-      try { currentAnim.cancel(); } catch (e) {}
-      currentAnim = null;
-    }
-    if (currentFadeAnim) {
-      try { currentFadeAnim.cancel(); } catch (e) {}
-      currentFadeAnim = null;
-    }
-    if (typeof optionsContainer.getAnimations === 'function') {
-      optionsContainer.getAnimations().forEach(a => {
-        try { a.cancel(); } catch (e) {}
-      });
-    }
-  };
-
-  const clearTimers = () => {
-    clearTimeout(openTimer);
-    clearTimeout(closeTimer);
-    clearTimeout(selectTimer);
-    openTimer = null;
-    closeTimer = null;
-    selectTimer = null;
-  };
-
-  const finalizeClose = () => {
-    clearTimers();
-    cancelAnimations();
-    isClosing = false;
-    optionsContainer.classList.remove('is-portal', 'is-open', 'is-closing');
-    optionsContainer.style.height = '';
-    optionsContainer.style.left = '';
-    optionsContainer.style.top = '';
-    optionsContainer.style.transformOrigin = '';
-    optionsContainer.style.opacity = '';
-    optionsContainer.style.transform = '';
-    optionsContainer.style.filter = '';
-    optionsContainer.style.overflowY = '';
-    options.forEach(o => o.classList.remove('is-selecting'));
-
-    if (wrapper.isConnected) {
-      wrapper.appendChild(optionsContainer);
-    } else {
-      optionsContainer.remove();
-    }
-  };
-
-  const closeSelect = (immediate = false) => {
-    clearTimers();
-    cancelAnimations();
-    wrapper.classList.remove('open');
-    trigger.setAttribute('aria-expanded', 'false');
-    if (activeCustomSelect === controller) {
-      activeCustomSelect = null;
-    }
-
-    if (optionsContainer.parentNode !== document.body) {
-      return;
-    }
-
-    if (immediate || isCustomSelectMotionDisabled()) {
-      finalizeClose();
-      return;
-    }
-
-    isClosing = true;
-    optionsContainer.style.height = `${optionsContainer.offsetHeight}px`;
-    optionsContainer.style.overflowY = 'hidden';
-    optionsContainer.classList.remove('is-open');
-    optionsContainer.classList.add('is-closing');
-
-    if (typeof optionsContainer.animate === 'function') {
-      currentAnim = optionsContainer.animate(
-        [
-          { opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' },
-          { opacity: 0, filter: 'blur(10px)', transform: 'scale(0.92)' }
-        ],
-        {
-          duration: 180,
-          easing: 'cubic-bezier(0.4, 0, 1, 1)',
-          fill: 'forwards'
-        }
-      );
-      currentAnim.onfinish = () => {
-        finalizeClose();
-      };
-      closeTimer = setTimeout(finalizeClose, 260);
-    } else {
-      closeTimer = setTimeout(finalizeClose, 200);
-    }
-  };
-
-  const openSelect = () => {
-    clearTimers();
-    cancelAnimations();
-    isClosing = false;
-
-    if (activeCustomSelect && activeCustomSelect !== controller) {
-      activeCustomSelect.close(true);
-    }
-    controller.openedAt = performance.now();
-    activeCustomSelect = controller;
-
-    optionsContainer.classList.remove('is-closing', 'is-open');
-    optionsContainer.style.height = 'auto';
-    optionsContainer.style.opacity = '';
-    optionsContainer.style.transform = '';
-    optionsContainer.style.filter = '';
-    optionsContainer.style.overflowY = 'hidden';
-    optionsContainer.classList.add('is-portal');
-    document.body.appendChild(optionsContainer);
-
-    wrapper.classList.add('open');
-    trigger.setAttribute('aria-expanded', 'true');
-
-    const triggerRect = trigger.getBoundingClientRect();
-    const rawHeight = optionsContainer.scrollHeight;
-    const maxAllowedHeight = Math.max(120, window.innerHeight - 24);
-    const targetHeight = Math.min(rawHeight, maxAllowedHeight);
-    const targetWidth = optionsContainer.offsetWidth;
-
-    const left = Math.min(
-      window.innerWidth - 12 - targetWidth,
-      Math.max(12, triggerRect.right + 6 - targetWidth)
-    );
-
-    let top = triggerRect.top - 6;
-    if (top + targetHeight > window.innerHeight - 12) {
-      top = Math.max(12, window.innerHeight - 12 - targetHeight);
-    }
-
-    const originX = Math.round(Math.max(16, triggerRect.right - left - 14));
-    const originY = Math.round(Math.max(16, Math.min(40, triggerRect.top + triggerRect.height / 2 - top)));
-
-    optionsContainer.style.left = `${left}px`;
-    optionsContainer.style.top = `${top}px`;
-    optionsContainer.style.transformOrigin = `${originX}px ${originY}px`;
-
-    if (isCustomSelectMotionDisabled() || typeof optionsContainer.animate !== 'function') {
-      optionsContainer.style.height = rawHeight > maxAllowedHeight ? `${targetHeight}px` : 'auto';
-      if (rawHeight > maxAllowedHeight) {
-        optionsContainer.style.overflowY = 'auto';
-      }
-      optionsContainer.classList.add('is-open');
-      return;
-    }
-
-    const firstOption = options[0];
-    const rowH = Math.min(targetHeight, firstOption ? (firstOption.offsetHeight + 12) : 52);
-
-    optionsContainer.classList.add('is-open');
-    optionsContainer.style.height = `${targetHeight}px`;
-
-    const settleHeight = () => {
-      if (!wrapper.classList.contains('open')) return;
-      if (rawHeight > maxAllowedHeight) {
-        optionsContainer.style.height = `${targetHeight}px`;
-        optionsContainer.style.overflowY = 'auto';
-      } else {
-        optionsContainer.style.height = 'auto';
-      }
-    };
-
-    try {
-      currentAnim = optionsContainer.animate(
-        [
-          { transform: 'scale(0.55)', height: `${rowH}px` },
-          { transform: 'scale(1)', height: `${targetHeight}px` }
-        ],
-        {
-          duration: 420,
-          easing: buildSpringEasing(),
-          fill: 'none'
-        }
-      );
-      currentFadeAnim = optionsContainer.animate(
-        [
-          { opacity: 0 },
-          { opacity: 1 }
-        ],
-        {
-          duration: 160,
-          easing: 'ease-out',
-          fill: 'none'
-        }
-      );
-
-      currentAnim.onfinish = () => {
-        currentAnim = null;
-        settleHeight();
-      };
-      currentFadeAnim.onfinish = () => {
-        currentFadeAnim = null;
-      };
-      openTimer = setTimeout(settleHeight, 440);
-    } catch (e) {
-      settleHeight();
-    }
-  };
-
-  const controller = {
-    wrapper,
-    trigger,
-    optionsContainer,
-    options,
-    openedAt: 0,
-    close: closeSelect
-  };
-
-  // 点击触发器：切换开关
-  trigger.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (wrapper.classList.contains('open')) {
-      closeSelect(false);
-    } else {
-      openSelect();
-    }
-  });
-
-  // 键盘操作触发器
-  trigger.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!wrapper.classList.contains('open')) {
-        openSelect();
-        const focusTarget = optionsContainer.querySelector('.custom-option.selected') || options[0];
-        if (focusTarget) focusTarget.focus({ preventScroll: true });
-      }
-    }
-  });
-
-  // 阻止菜单容器内部点击与触屏/滚轮滚动穿透到底层弹窗或页面
-  optionsContainer.addEventListener('click', (e) => {
-    e.stopPropagation();
-  });
-
-  optionsContainer.addEventListener('touchmove', (e) => {
-    e.stopPropagation();
-    if (optionsContainer.scrollHeight <= optionsContainer.clientHeight + 1) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  optionsContainer.addEventListener('wheel', (e) => {
-    e.stopPropagation();
-    if (optionsContainer.scrollHeight <= optionsContainer.clientHeight + 1) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  // 点击选项
-  options.forEach(option => {
-    option.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (isClosing) return;
-
-      if (option.classList.contains('selected')) {
-        closeSelect(false);
-        return;
-      }
-
-      options.forEach(o => {
-        o.classList.remove('selected', 'is-selecting');
-        o.setAttribute('aria-selected', 'false');
-      });
-      option.classList.add('selected', 'is-selecting');
-      option.setAttribute('aria-selected', 'true');
-      triggerText.textContent = getOptionLabel(option);
-
-      const val = option.dataset.value;
-      if (storageKey) localStorage.setItem(storageKey, val);
-
-      if (typeof callback === 'function') {
-        callback(val);
-      }
-
-      clearTimeout(selectTimer);
-      selectTimer = setTimeout(() => {
-        closeSelect(false);
-      }, isCustomSelectMotionDisabled() ? 0 : 120);
-    });
-  });
-}
 
 // 应用字体变量
 function applyFontMode(mode) {
@@ -4092,16 +3544,18 @@ document.addEventListener('DOMContentLoaded', initSegmentedControls);
       wrapper.style.height = `${currentSize}px`;
 
       const menu = document.createElement('div');
-      menu.className = 'live2d-menu';
+      menu.className = 'global-menu-panel live2d-menu';
+      menu.setAttribute('role', 'menu');
+      menu.style.display = 'none';
       menu.innerHTML = `
-        <div class="live2d-menu-btn live2d-chat-trigger" data-action="open-chat">💬 对话</div>
-        <div class="live2d-menu-divider"></div>
-        <div class="live2d-menu-btn" data-exp="love">🥰 爱心</div>
-        <div class="live2d-menu-btn" data-exp="star">✨ 星星</div>
-        <div class="live2d-menu-btn" data-exp="mad mouth">😕撇嘴</div>
-        <div class="live2d-menu-btn" data-exp="mad">💢 生气</div>
-        <div class="live2d-menu-divider"></div>
-        <div class="live2d-menu-btn" onclick="window.openSettingsModal('live2d-setting-anchor')">⚙️ 设置</div>
+        <button type="button" class="global-menu-item live2d-menu-btn live2d-chat-trigger" role="menuitem" data-action="open-chat">💬 对话</button>
+        <div class="global-menu-divider"></div>
+        <button type="button" class="global-menu-item live2d-menu-btn" role="menuitem" data-exp="love">🥰 爱心</button>
+        <button type="button" class="global-menu-item live2d-menu-btn" role="menuitem" data-exp="star">✨ 星星</button>
+        <button type="button" class="global-menu-item live2d-menu-btn" role="menuitem" data-exp="mad mouth">😕 撇嘴</button>
+        <button type="button" class="global-menu-item live2d-menu-btn" role="menuitem" data-exp="mad">💢 生气</button>
+        <div class="global-menu-divider"></div>
+        <button type="button" class="global-menu-item live2d-menu-btn" role="menuitem" onclick="window.openSettingsModal('live2d-setting-anchor')">⚙️ 设置</button>
       `;
 
       canvas = document.createElement('canvas');
@@ -4111,25 +3565,99 @@ document.addEventListener('DOMContentLoaded', initSegmentedControls);
       wrapper.appendChild(menu);
       document.body.appendChild(wrapper);
 
-      // 防抖定时器控制菜单，解决鼠标跨越空隙时菜单闪烁消失的问题
-      let hoverTimer;
+      // 复用统一 GlobalMenu 动效与滚动穿透保护
+      let hoverTimer = null;
+      let menuVisible = false;
+      let openAnimCtrl = null;
+      let closeAnimCtrl = null;
+
+      if (window.GlobalMenu && typeof window.GlobalMenu.constructor.preventScrollThrough === 'function') {
+        window.GlobalMenu.constructor.preventScrollThrough(menu);
+      }
+
       const showMenu = () => {
         if (wrapper.classList.contains('chat-open')) return;
         clearTimeout(hoverTimer);
-        menu.classList.add('show');
+        if (menuVisible) return;
+
+        if (closeAnimCtrl) { closeAnimCtrl.cancel(); closeAnimCtrl = null; }
+        if (openAnimCtrl) { openAnimCtrl.cancel(); openAnimCtrl = null; }
+        window.SatinMenu?.cancelAnimations(menu);
+        window.SatinMenu?.resetInlineVisuals(menu);
+
+        menuVisible = true;
+        menu.style.display = 'flex';
+        menu.style.height = 'fit-content';
+        menu.classList.remove('is-closing');
+        menu.classList.add('show', 'is-open');
+
+        const isPosRight = wrapper.classList.contains('pos-right');
+        const menuW = menu.offsetWidth || 120;
+        const menuH = menu.scrollHeight;
+        // 锚点靠近 L2D 一侧：左下停靠时菜单在右侧（原点在左边 0），右下停靠时菜单在左侧（原点在右边 menuW）
+        const originX = isPosRight ? menuW : 0;
+
+        if (window.SatinMenu && typeof window.SatinMenu.animateOpen === 'function') {
+          openAnimCtrl = window.SatinMenu.animateOpen(menu, {
+            rawHeight: menuH,
+            maxAllowedHeight: Math.max(120, window.innerHeight - 24),
+            direction: 'center',
+            originX,
+            onSettle: () => {
+              openAnimCtrl = null;
+              if (menuVisible) {
+                menu.style.height = 'fit-content';
+                menu.style.overflowY = '';
+              }
+            }
+          });
+        }
       };
+
+      const doHideMenu = (immediate = false) => {
+        clearTimeout(hoverTimer);
+        if (!menuVisible && menu.style.display === 'none') return;
+        menuVisible = false;
+
+        if (openAnimCtrl) { openAnimCtrl.cancel(); openAnimCtrl = null; }
+        if (closeAnimCtrl) { closeAnimCtrl.cancel(); closeAnimCtrl = null; }
+
+        menu.classList.remove('show', 'is-open');
+        menu.classList.add('is-closing');
+
+        const finalize = () => {
+          window.SatinMenu?.cancelAnimations(menu);
+          window.SatinMenu?.resetInlineVisuals(menu);
+          menu.style.display = 'none';
+          menu.classList.remove('is-closing');
+          closeAnimCtrl = null;
+        };
+
+        if (immediate || !(window.SatinMenu && typeof window.SatinMenu.animateClose === 'function')) {
+          finalize();
+        } else {
+          closeAnimCtrl = window.SatinMenu.animateClose(menu, { onFinish: finalize });
+        }
+      };
+
       const hideMenu = () => {
+        clearTimeout(hoverTimer);
         hoverTimer = setTimeout(() => {
           if (!wrapper.classList.contains('chat-open')) {
-            menu.classList.remove('show');
+            doHideMenu(false);
           }
         }, 400);
       };
 
+      window.__hideLive2DMenu = doHideMenu;
+
       if (window.matchMedia('(hover: hover)').matches) {
         canvas.addEventListener('mouseenter', showMenu);
         canvas.addEventListener('mouseleave', hideMenu);
-        menu.addEventListener('mouseenter', showMenu);
+        menu.addEventListener('mouseenter', () => {
+          clearTimeout(hoverTimer);
+          if (!menuVisible) showMenu();
+        });
         menu.addEventListener('mouseleave', hideMenu);
       }
 
