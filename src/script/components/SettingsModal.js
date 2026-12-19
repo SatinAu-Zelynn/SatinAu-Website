@@ -255,9 +255,31 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
             静态资源线路
             <span class="tooltip">切换图片和数据的加载源，若加载缓慢可尝试切换</span>
           </label>
-          <button class="more-btn" id="modalCdnBtn" style="width:auto; height:auto; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight:600; text-decoration:none; background:rgba(128,128,128,0.2);">
-            <span id="modalCdnCurrentName">自动</span>
-          </button>
+          <div class="custom-select-wrapper" id="cdnSelectComponent">
+            <div class="custom-select-trigger" tabindex="0" role="combobox" aria-haspopup="listbox" aria-expanded="false">
+              <span class="selected-value">自动</span>
+              <div class="arrow" aria-hidden="true">
+                <svg class="select-chevron-icon" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6L6 3L9 6"></path>
+                  <path d="M3 10L6 13L9 10"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="custom-options cdn-select-options" role="listbox">
+              <div class="custom-option" data-value="auto" role="option" aria-selected="false">
+                <span class="custom-option-label">自动</span>
+                <span class="cdn-current-badge" id="cdnPingAuto">线路一</span>
+              </div>
+              <div class="custom-option" data-value="cf" role="option" aria-selected="false">
+                <span class="custom-option-label">线路一 (Cloudflare)</span>
+                <span class="cdn-latency-badge" id="cdnPingCf">测速中...</span>
+              </div>
+              <div class="custom-option" data-value="eo" role="option" aria-selected="false">
+                <span class="custom-option-label">线路二 (EdgeOne)</span>
+                <span class="cdn-latency-badge" id="cdnPingEo">测速中...</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -410,6 +432,27 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
     'eo': '线路二 (EdgeOne)'
   };
 
+  // 获取 CDN 下拉菜单引用（打开时 options 会被移至 document.body，需提前缓存引用）
+  const cdnWrapper = modalInstance.querySelector('#cdnSelectComponent');
+  const cdnTrigger = cdnWrapper ? cdnWrapper.querySelector('.custom-select-trigger') : null;
+  const cdnTriggerText = cdnWrapper ? cdnWrapper.querySelector('.selected-value') : null;
+  const cdnOptions = cdnWrapper ? Array.from(cdnWrapper.querySelectorAll('.custom-option')) : [];
+  const autoBadgeEl = cdnWrapper ? cdnWrapper.querySelector('#cdnPingAuto') : null;
+  const cfBadgeEl = cdnWrapper ? cdnWrapper.querySelector('#cdnPingCf') : null;
+  const eoBadgeEl = cdnWrapper ? cdnWrapper.querySelector('#cdnPingEo') : null;
+
+  const syncCdnSelectVisual = (value) => {
+    const targetValue = cdnNameMap[value] ? value : 'auto';
+    if (cdnTriggerText) {
+      cdnTriggerText.textContent = cdnNameMap[targetValue];
+    }
+    cdnOptions.forEach(opt => {
+      const isSelected = opt.dataset.value === targetValue;
+      opt.classList.toggle('selected', isSelected);
+      opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    });
+  };
+
   if (closeOrDiscardBtn) {
     closeOrDiscardBtn.onclick = () => {
       if (!hasPendingRefreshChanges()) {
@@ -438,10 +481,7 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
           b.classList.toggle('active', b.dataset.value === initialState.perfTier);
         });
       }
-      const cdnNameTarget = modalInstance.querySelector('#modalCdnCurrentName');
-      if (cdnNameTarget) {
-        cdnNameTarget.textContent = cdnNameMap[initialState.cdnSource] || '自动';
-      }
+      syncCdnSelectVisual(initialState.cdnSource);
       requestAnimationFrame(() => {
         if (typeof initSegmentedControls === 'function') {
           initSegmentedControls();
@@ -592,33 +632,54 @@ window.mountSettingsToModal = function(modalInstance, anchorId = null) {
     });
   }
 
-  // 3. 初始化 CDN 线路选择弹窗触发
-  const cdnBtn = modalInstance.querySelector('#modalCdnBtn');
-  const cdnNameEl = modalInstance.querySelector('#modalCdnCurrentName');
-  if (cdnBtn) {
-    const mode = localStorage.getItem('setting_cdn_source') || 'auto';
-    const nameMap = {
-      'auto': '自动',
-      'cf': '线路一 (Cloudflare)',
-      'eo': '线路二 (EdgeOne)'
-    };
-    if (cdnNameEl) cdnNameEl.textContent = nameMap[mode] || '自动';
-
-    cdnBtn.onclick = (e) => {
-      let modal = document.querySelector('global-modal');
-      if (!modal) {
-        modal = document.createElement('global-modal');
-        document.body.appendChild(modal);
+  // 3. 初始化 CDN 线路选择下拉菜单（通用选择菜单）
+  if (cdnWrapper && typeof initCustomSelect === 'function') {
+    const updateLatencyBadge = (el, latency) => {
+      if (!el) return;
+      if (latency === null || latency === undefined) {
+        el.className = 'cdn-latency-badge';
+        el.textContent = '测速中...';
+      } else if (latency <= 0) {
+        el.className = 'cdn-latency-badge slow';
+        el.textContent = '超时';
+      } else {
+        const level = latency < 120 ? 'fast' : (latency < 280 ? 'medium' : 'slow');
+        el.className = `cdn-latency-badge ${level}`;
+        el.textContent = `${latency} ms`;
       }
-      modal.with(e.currentTarget).showCdnSelector({
-        currentValue: draftState.cdnSource,
-        onSelect: (val) => {
-          draftState.cdnSource = val;
-          if (cdnNameEl) cdnNameEl.textContent = nameMap[val] || '自动';
-          syncPendingState();
+    };
+
+    const updateCdnPings = () => {
+      if (autoBadgeEl) {
+        const picked = localStorage.getItem('setting_cdn_auto_picked') || 'cf';
+        autoBadgeEl.textContent = picked === 'eo' ? '线路二' : '线路一';
+      }
+      const latencies = window.cdnLatencies || {};
+      updateLatencyBadge(cfBadgeEl, latencies.cf);
+      updateLatencyBadge(eoBadgeEl, latencies.eo);
+    };
+
+    updateCdnPings();
+    window.addEventListener('cdn-ping-updated', updateCdnPings);
+    if (typeof modalInstance.onDestroy === 'function') {
+      modalInstance.onDestroy(() => {
+        window.removeEventListener('cdn-ping-updated', updateCdnPings);
+      });
+    }
+
+    initCustomSelect(cdnWrapper, null, (val) => {
+      draftState.cdnSource = val;
+      syncPendingState();
+    }, initialCdnSource);
+
+    if (cdnTrigger) {
+      cdnTrigger.addEventListener('click', () => {
+        updateCdnPings();
+        if (typeof window.detectCdnLatencies === 'function') {
+          window.detectCdnLatencies();
         }
       });
-    };
+    }
   }
 
   // 4. 初始化颜色模式 (Segmented Control)

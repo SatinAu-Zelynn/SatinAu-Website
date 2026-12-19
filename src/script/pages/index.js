@@ -627,7 +627,8 @@ function initActivityCarousel(signal, { onSlideActivate } = {}) {
   function syncProgressPause() {
     const modalOpen = Boolean(modalHost?.childElementCount);
     const viewerOpen = document.body?.classList.contains('viewer-open');
-    if (modalOpen || viewerOpen) pauseProgress();
+    const objectMenuOpen = Boolean(document.querySelector('.object-menu-panel'));
+    if (modalOpen || viewerOpen || objectMenuOpen) pauseProgress();
     else resumeProgress();
   }
 
@@ -796,6 +797,8 @@ function initActivityCarousel(signal, { onSlideActivate } = {}) {
     ? new MutationObserver(syncProgressPause)
     : null;
   viewerObserver?.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('satin-object-menu-open', syncProgressPause, { signal });
+  window.addEventListener('satin-object-menu-close', syncProgressPause, { signal });
   syncProgressPause();
   slides.forEach(slide => {
     const content = slide.querySelector('.activity-cards-list, .qzone-cards-list');

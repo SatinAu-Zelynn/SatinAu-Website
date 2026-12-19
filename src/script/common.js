@@ -3825,9 +3825,16 @@ window.AUTH_APP_ID = 'satinau-main';
 
 // 跳转到统一账号中心登录
 window.openAccountLogin = function(redirectUrl = window.location.href) {
-  const state = (crypto && crypto.randomUUID)
-    ? crypto.randomUUID()
-    : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  let state;
+  if (crypto && typeof crypto.randomUUID === 'function') {
+    state = crypto.randomUUID();
+  } else if (crypto && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  } else {
+    state = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  }
   sessionStorage.setItem('satinau_sso_state', state);
 
   // 清除目标地址中可能残留的 sso hash
@@ -3922,16 +3929,16 @@ function handleSsoCallback() {
   const ssoState = hashParams.get('sso_state');
   const expectedState = sessionStorage.getItem('satinau_sso_state');
 
-  // 立即清理地址栏中的 Token，避免泄露
+  // 立即清理地址栏中的 Token 与一次性 state，避免泄露或重放
   history.replaceState(history.state, '', cleanUrl);
+  sessionStorage.removeItem('satinau_sso_state');
 
   if (!ssoToken) return false;
-  if (expectedState && ssoState !== expectedState) {
-    console.warn('[SSO] state 校验不匹配，已忽略本次回调');
+  if (!expectedState || !ssoState || ssoState !== expectedState) {
+    console.warn('[SSO] state 缺失或不匹配，已忽略本次回调');
     return false;
   }
 
-  sessionStorage.removeItem('satinau_sso_state');
   localStorage.setItem('auth_token', ssoToken);
   localStorage.setItem('auth_login_at', String(Date.now()));
   if (typeof showToast === 'function') showToast('登录成功，正在同步用户信息...');

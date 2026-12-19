@@ -2454,6 +2454,10 @@
         isClosing: false
       };
 
+      window.dispatchEvent(new CustomEvent('satin-object-menu-open', {
+        detail: { element, targetInfo }
+      }));
+
       GlobalMenu.preventScrollThrough(panel);
       backdrop.addEventListener('click', (e) => {
         e.preventDefault();
@@ -2497,6 +2501,9 @@
         if (this.objState === st) {
           this.objState = null;
           this._unlockObjScroll();
+          window.dispatchEvent(new CustomEvent('satin-object-menu-close', {
+            detail: { element: st.element }
+          }));
         }
       };
 

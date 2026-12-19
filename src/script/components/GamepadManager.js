@@ -187,7 +187,6 @@
     '.filter-tag',
     '.custom-select-trigger',
     '.custom-option',
-    '.cdn-option-item',
     '.theme-swatch',
     '.toggle-switch',
     '.dropdown-item',
@@ -684,7 +683,6 @@
       const primaryRoot = roots[0];
       const preferred =
         (primaryRoot && primaryRoot.querySelector('#modalConfirm')) ||
-        (primaryRoot && primaryRoot.querySelector('.cdn-option-item.active')) ||
         candidates[0];
       this.applyFocus(preferred, false);
     }
@@ -1203,8 +1201,7 @@
       const hasConfirm = attachInlineBadge('#modalConfirm', 'CONFIRM');
       const hasInlineCancel =
         attachInlineBadge('#modalCancel', 'CANCEL') ||
-        attachInlineBadge('#modalClose', 'CANCEL') ||
-        attachInlineBadge('#modalCdnClose', 'CANCEL');
+        attachInlineBadge('#modalClose', 'CANCEL');
       const hasCornerClose =
         attachCornerBadge('#modalSettingsCloseBtn', 'CANCEL') ||
         attachCornerBadge('#docCloseBtn', 'CANCEL') ||
