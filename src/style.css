@@ -793,6 +793,88 @@ h1, h2 { text-wrap: balance; }
   img{width:30px;height:30px;border-radius:6px;}
 }
 
+/* ========== 图片平滑加载体验 ========== */
+@keyframes imgSmoothReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes imgPlaceholderShimmer {
+  0% {
+    background-position: 180% 0;
+  }
+  100% {
+    background-position: -40% 0;
+  }
+}
+
+/* 加载中保持透明，避免首屏网络传输时从上到下逐行撕裂出现 */
+img[data-img-state="loading"] {
+  opacity: 0 !important;
+}
+
+/* 解码完成后整体平滑淡入（使用 animation 避免覆盖 transform / filter 的 transition） */
+img[data-img-state="loaded"] {
+  opacity: 1;
+  animation: imgSmoothReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+img[data-img-state="ready"],
+img[data-img-state="error"] {
+  opacity: 1;
+}
+
+/* 常见图片容器在图片加载期间显示柔和骨架闪烁 */
+.gallery-item[data-img-loading="true"] {
+  border-radius: var(--border-radius-md);
+  min-height: 200px;
+  overflow: hidden;
+}
+
+.gallery-item[data-img-loading="true"],
+.moment-img-wrapper[data-img-loading="true"],
+.activity-media-thumb[data-img-loading="true"],
+.qzone-photo-gallery[data-img-loading="true"] {
+  background: linear-gradient(
+    110deg,
+    light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05)) 25%,
+    light-dark(rgba(0, 0, 0, 0.11), rgba(255, 255, 255, 0.12)) 50%,
+    light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05)) 75%
+  );
+  background-size: 200% 100%;
+  animation: imgPlaceholderShimmer 1.5s ease-in-out infinite;
+}
+
+/* 无动效偏好或性能模式：跳过淡入与闪烁动画，但仍保留加载完成再整体显现 */
+@media (prefers-reduced-motion: reduce) {
+  img[data-img-state="loaded"] {
+    animation: none;
+  }
+  .gallery-item[data-img-loading="true"],
+  .moment-img-wrapper[data-img-loading="true"],
+  .activity-media-thumb[data-img-loading="true"],
+  .qzone-photo-gallery[data-img-loading="true"] {
+    animation: none;
+    background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.06));
+  }
+}
+
+:root.disable-animation img[data-img-state="loaded"] {
+  animation: none;
+}
+
+:root.disable-animation .gallery-item[data-img-loading="true"],
+:root.disable-animation .moment-img-wrapper[data-img-loading="true"],
+:root.disable-animation .activity-media-thumb[data-img-loading="true"],
+:root.disable-animation .qzone-photo-gallery[data-img-loading="true"] {
+  animation: none;
+  background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.06));
+}
+
 /* 针对强制深色模式的特殊处理 */
 :root[data-theme="dark"] .contact-card .icon {
   background: linear-gradient(135deg, #333, #444);

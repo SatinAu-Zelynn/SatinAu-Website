@@ -250,7 +250,7 @@ window.initMomentsPage = function() {
 
                     imagesHtml += `
                     <div class="moment-img-wrapper">
-                        <img src="${src}" alt="动态图片" loading="lazy">
+                        <img src="${src}" alt="动态图片" loading="lazy" decoding="async">
                         ${badgeHtml}
                     </div>
                     `;

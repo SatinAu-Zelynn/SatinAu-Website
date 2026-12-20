@@ -4358,3 +4358,184 @@ window.syncViewerOpenToHtml = syncViewerOpenToHtml;
     cleanupCompensation();
   }, true);
 })();
+
+/* ========== 全局图片平滑加载（解码完成后整体淡入，避免逐行撕裂渲染） ========== */
+(function initSmoothImageLoading() {
+  const CONTAINER_SELECTOR = '.gallery-item, .moment-img-wrapper, .activity-media-thumb, .qzone-photo-gallery';
+  const SKIP_SELECTOR = '.viewer-container, .viewer-canvas, .viewer-navbar, .qzone-emoji, [data-no-smooth-load]';
+  const imageTokens = new WeakMap();
+  const observedSrc = new WeakMap();
+
+  function getImageContainer(img) {
+    return img.closest ? img.closest(CONTAINER_SELECTOR) : null;
+  }
+
+  function clearContainerLoading(img) {
+    const container = getImageContainer(img);
+    if (!container) return;
+    const stillLoading = container.querySelector('img[data-img-state="loading"]');
+    if (!stillLoading) {
+      delete container.dataset.imgLoading;
+    }
+  }
+
+  function setContainerLoading(img) {
+    const container = getImageContainer(img);
+    if (container) {
+      container.dataset.imgLoading = 'true';
+    }
+  }
+
+  function shouldSkipImage(img) {
+    if (!img || img.tagName !== 'IMG') return true;
+    if (img.hasAttribute('data-no-smooth-load')) return true;
+    if (img.matches(SKIP_SELECTOR) || img.closest(SKIP_SELECTOR)) return true;
+    const rawSrc = img.getAttribute('src') || '';
+    if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('blob:')) return true;
+    return false;
+  }
+
+  function revealImage(img, token, targetState) {
+    if (imageTokens.get(img) !== token) return;
+    img.dataset.imgState = targetState;
+    clearContainerLoading(img);
+  }
+
+  function handleImageLoaded(img, token) {
+    if (imageTokens.get(img) !== token) return;
+    if (typeof img.decode === 'function') {
+      img.decode()
+        .then(() => {
+          revealImage(img, token, 'loaded');
+        })
+        .catch(() => {
+          // 部分图片（如 SVG 或解码异常资源）仍应在 load 完成后正常显示
+          revealImage(img, token, 'loaded');
+        });
+    } else {
+      revealImage(img, token, 'loaded');
+    }
+  }
+
+  function enhanceImage(img, forceReprocess = false) {
+    if (shouldSkipImage(img)) {
+      if (img && img.dataset && img.dataset.imgState) {
+        delete img.dataset.imgState;
+        clearContainerLoading(img);
+      }
+      return;
+    }
+
+    const currentSrc = img.getAttribute('src') || img.currentSrc || '';
+    if (!forceReprocess && observedSrc.get(img) === currentSrc && img.dataset.imgState) {
+      return;
+    }
+    observedSrc.set(img, currentSrc);
+
+    if (!img.hasAttribute('decoding')) {
+      img.setAttribute('decoding', 'async');
+    }
+
+    const token = (imageTokens.get(img) || 0) + 1;
+    imageTokens.set(img, token);
+
+    // 已在缓存中加载完成的图片直接显示，避免闪烁
+    if (img.complete && img.naturalWidth > 0) {
+      revealImage(img, token, 'ready');
+      return;
+    }
+
+    // 加载失败（但不是刚切换 src 正在重试）
+    if (img.complete && img.naturalWidth === 0 && !forceReprocess) {
+      revealImage(img, token, 'error');
+      return;
+    }
+
+    img.dataset.imgState = 'loading';
+    setContainerLoading(img);
+
+    const onLoad = () => {
+      cleanup();
+      handleImageLoaded(img, token);
+    };
+
+    const onError = () => {
+      cleanup();
+      // 延迟一帧检查，避免与 CDN 回退或 AVIF->WEBP 回退逻辑冲突
+      setTimeout(() => {
+        if (imageTokens.get(img) !== token) return;
+        const latestSrc = img.getAttribute('src') || img.currentSrc || '';
+        if (latestSrc !== currentSrc) {
+          enhanceImage(img, true);
+          return;
+        }
+        revealImage(img, token, 'error');
+      }, 0);
+    };
+
+    const cleanup = () => {
+      img.removeEventListener('load', onLoad);
+      img.removeEventListener('error', onError);
+    };
+
+    img.addEventListener('load', onLoad, { once: true });
+    img.addEventListener('error', onError, { once: true });
+  }
+
+  function enhanceSmoothImages(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    if (root.tagName === 'IMG') {
+      enhanceImage(root);
+      return;
+    }
+    root.querySelectorAll('img').forEach(img => enhanceImage(img));
+  }
+
+  window.enhanceSmoothImages = enhanceSmoothImages;
+
+  // 初始化已有图片
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => enhanceSmoothImages(document));
+  } else {
+    enhanceSmoothImages(document);
+  }
+
+  // 监听动态插入的 img 与 src 变化（兼容列表渲染、CDN 回退、AVIF->WEBP 回退）
+  if (typeof MutationObserver !== 'undefined') {
+    const observer = new MutationObserver(mutations => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'childList') {
+          mutation.addedNodes.forEach(node => {
+            if (node.nodeType !== 1) return;
+            if (node.tagName === 'IMG') {
+              enhanceImage(node);
+            } else if (node.querySelectorAll) {
+              enhanceSmoothImages(node);
+            }
+          });
+        } else if (mutation.type === 'attributes' && mutation.attributeName === 'src') {
+          const target = mutation.target;
+          if (target && target.tagName === 'IMG') {
+            enhanceImage(target, true);
+          }
+        }
+      }
+    });
+
+    const startObserver = () => {
+      if (!document.body) return;
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['src']
+      });
+    };
+
+    if (document.body) {
+      startObserver();
+    } else {
+      document.addEventListener('DOMContentLoaded', startObserver);
+    }
+  }
+})();

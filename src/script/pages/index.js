@@ -83,10 +83,11 @@ function initZelynnCardBg() {
     const rawPath = `/zelynn/${imgInfo.filename}${imgExtension}`;
     const imgUrl = typeof getCdnUrl === 'function' ? getCdnUrl(rawPath) : `${getCdnBaseUrl()}${rawPath}`;
     
-    // 创建临时图片对象检测加载，确保平滑切换
+    // 创建临时图片对象检测加载并完成解码，确保平滑切换
     const tempImg = new Image();
+    tempImg.decoding = 'async';
     tempImg.src = imgUrl;
-    tempImg.onload = () => {
+    const applyBg = () => {
       if (!zelynnBg.isConnected) return;
       zelynnBg.style.backgroundImage = `url('${imgUrl}')`;
       
@@ -94,6 +95,13 @@ function initZelynnCardBg() {
       zelynnBg.classList.remove('zooming');
       void zelynnBg.offsetWidth; // 触发重绘
       zelynnBg.classList.add('zooming');
+    };
+    tempImg.onload = () => {
+      if (typeof tempImg.decode === 'function') {
+        tempImg.decode().then(applyBg).catch(applyBg);
+      } else {
+        applyBg();
+      }
     };
 
     // 索引递增
@@ -219,7 +227,7 @@ async function loadSteamGames(signal) {
         return `
           <a class="activity-card steam-card contact-card" href="javascript:void(0);" data-game-index="${index}" data-url="${escapeActivityHtml(game.store_url || `https://store.steampowered.com/app/${game.appid}/`)}" data-title="${nameEscaped}" title="${nameEscaped}">
             <div class="activity-media-thumb steam-thumb">
-              <img src="${escapeActivityHtml(game.header_image || '')}" alt="${nameEscaped}" loading="lazy" />
+              <img src="${escapeActivityHtml(game.header_image || '')}" alt="${nameEscaped}" loading="lazy" decoding="async" />
               <span class="activity-playtime-badge">${badgeText}</span>
             </div>
             <div class="activity-content">

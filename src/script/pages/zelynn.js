@@ -182,6 +182,7 @@ window.initZelynnPage = function() {
         img.dataset.link = imgInfo.url || '';
         
         img.loading = 'lazy'; // 懒加载
+        img.decoding = 'async'; // 异步解码，避免阻塞主线程
         
         // HDR 角标：仅当全局 HDR 开启 且 图片标记为 hdr:true
         if (useGlobalHDR && imgInfo.hdr === true) {

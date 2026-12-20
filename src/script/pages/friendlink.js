@@ -54,7 +54,7 @@ function initFriendLinks() {
 
         a.innerHTML = `
           <div class="icon">
-            <img src="${avatarSrc}" alt="${item.name}">
+            <img src="${avatarSrc}" alt="${item.name}" loading="lazy" decoding="async">
           </div>
           <div class="text">
             <div class="label">${item.name}</div>
