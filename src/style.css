@@ -3093,13 +3093,8 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 
 /* 下拉菜单与 --satin-menu-* 令牌已提取至 /src/components/css/select.css */
 
-/* 2. 统一全局菜单面板与选项列表容器（选择菜单 / 通用右键菜单 / 对象右键菜单共用） */
-.custom-options {
-  display: none;
-}
-
+/* 2. 统一全局菜单面板容器（.custom-options 与 .custom-options.is-portal 已提取至 /src/components/css/select.css） */
 .global-menu-panel,
-.custom-options.is-portal,
 .object-menu-panel {
   display: flex;
   flex-direction: column;
@@ -3138,16 +3133,8 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   max-height: calc(100dvh - 24px);
 }
 
-.custom-options.is-portal {
-  z-index: 10025;
-  min-width: 196px;
-  max-width: min(280px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-}
-
 /* 列表展开状态 */
 .global-menu-panel.is-open,
-.custom-options.is-portal.is-open,
 .object-menu-panel.show {
   opacity: 1;
   visibility: visible;
@@ -3156,7 +3143,6 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 
 /* 列表关闭状态 */
 .global-menu-panel.is-closing,
-.custom-options.is-portal.is-closing,
 .object-menu-panel.is-closing {
   pointer-events: none;
 }
@@ -3263,14 +3249,9 @@ html:has(body.viewer-open)::-webkit-scrollbar {
 /* .custom-option 与 .select-check-icon 样式已提取至 /src/components/css/select.css */
 
 @media (prefers-reduced-motion: reduce) {
-  .custom-select-trigger,
   .global-menu-panel,
   .global-menu-panel.is-closing,
   .global-menu-item,
-  .custom-options.is-portal,
-  .custom-options.is-portal.is-closing,
-  .custom-option,
-  .custom-option .select-check-icon,
   .object-menu-panel,
   .object-menu-panel.is-closing,
   .object-menu-item {
@@ -3279,14 +3260,9 @@ html:has(body.viewer-open)::-webkit-scrollbar {
   }
 }
 
-:root.disable-animation .custom-select-trigger,
 :root.disable-animation .global-menu-panel,
 :root.disable-animation .global-menu-panel.is-closing,
 :root.disable-animation .global-menu-item,
-:root.disable-animation .custom-options.is-portal,
-:root.disable-animation .custom-options.is-portal.is-closing,
-:root.disable-animation .custom-option,
-:root.disable-animation .custom-option .select-check-icon,
 :root.disable-animation .object-menu-panel,
 :root.disable-animation .object-menu-panel.is-closing,
 :root.disable-animation .object-menu-item {
