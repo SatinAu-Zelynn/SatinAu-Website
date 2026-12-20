@@ -152,49 +152,7 @@ window.runAfterPageLoad = function(task, delayMs = 0) {
   }
 };
 
-// 非阻塞异步加载字体样式表
-(function initAsyncFonts() {
-  function appendAsyncStylesheet(href, id) {
-    if (!href || (id && document.getElementById(id))) return;
-    const link = document.createElement('link');
-    if (id) link.id = id;
-    link.rel = 'stylesheet';
-    link.href = href;
-    link.media = 'print';
-    link.onload = () => { link.media = 'all'; };
-    (document.head || document.documentElement).appendChild(link);
-  }
-
-  const loadDomesticFonts = () => {
-    appendAsyncStylesheet(window.getCdnUrl('/fonts/cf.css'), 'font-cf-css');
-    appendAsyncStylesheet(
-      'https://font.sec.miui.com/font/css?family=MiSans:200,300,400,450,500,600,650,700:Chinese_Simplify,Latin&display=swap',
-      'font-misans-css'
-    );
-  };
-
-  const loadGoogleFonts = () => {
-    appendAsyncStylesheet(
-      'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,1..1000,0..100&display=swap',
-      'font-gs-flex-css'
-    );
-    appendAsyncStylesheet(
-      'https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap',
-      'font-gs-code-css'
-    );
-    appendAsyncStylesheet(
-      'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@200..900&display=swap',
-      'font-noto-serif-css'
-    );
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadDomesticFonts, { once: true });
-  } else {
-    loadDomesticFonts();
-  }
-  window.runAfterPageLoad(loadGoogleFonts, 200);
-})();
+/* 非阻塞异步字体加载已提取至 /src/components/js/fonts-loader.js */
 
 // 带超时的 fetch 封装，防止 WebView 下不可达线路长期挂起
 async function fetchWithTimeout(url, options = {}, timeoutMs = 4000) {
@@ -372,78 +330,7 @@ function toggleModal(id, show = true) {
   if (el) el.classList.toggle("show", show);
 }
 
-/* Toast 队列与动画调度逻辑 */
-let toastQueue = [];
-let isToastShowing = false;
-let isToastDismissing = false;
-let toastTimers = [];
-
-function clearToastTimers() {
-  toastTimers.forEach(t => clearTimeout(t));
-  toastTimers = [];
-}
-
-function processToastQueue() {
-  if (toastQueue.length === 0) {
-    isToastShowing = false;
-    isToastDismissing = false;
-    return;
-  }
-
-  const tip = document.getElementById("toast");
-  if (!tip) {
-    toastQueue = [];
-    isToastShowing = false;
-    isToastDismissing = false;
-    return;
-  }
-
-  isToastShowing = true;
-  isToastDismissing = false;
-  const msg = toastQueue.shift();
-
-  tip.textContent = msg;
-  tip.classList.remove("done");
-  void tip.offsetWidth; // 触发回流重绘，确保重新播放进场动画
-  tip.classList.add("show");
-
-  toastTimers.push(setTimeout(() => {
-    tip.classList.add("done");
-  }, 250));
-
-  toastTimers.push(setTimeout(() => {
-    dismissCurrentToast();
-  }, 1800));
-}
-
-function dismissCurrentToast() {
-  if (isToastDismissing) return;
-  isToastDismissing = true;
-  clearToastTimers();
-
-  const tip = document.getElementById("toast");
-  if (!tip) {
-    processToastQueue();
-    return;
-  }
-
-  tip.classList.remove("show", "done");
-
-  // 等待出场过渡动画（对应 CSS 的 0.4s 过渡）结束后播放下一条
-  toastTimers.push(setTimeout(() => {
-    processToastQueue();
-  }, 350));
-}
-
-function showToast(msg) {
-  toastQueue.push(msg);
-  if (!isToastShowing) {
-    processToastQueue();
-  } else {
-    // 当前已有 Toast 在显示时，立即触发当前 Toast 退场并衔接下一条
-    dismissCurrentToast();
-  }
-}
+/* Toast 队列与动画调度逻辑已提取至 /src/components/js/toast.js */
 
 /* ========== 页面加载遮罩与转场门控控制器 ========== */
 function ensureLoadingOverlay() {
@@ -3345,71 +3232,7 @@ window.restoreDefaultSettings = function(triggerElement) {
   }
 };
 
-/* --- Segmented Control (分段控制器) 统一逻辑 --- */
-function initSegmentedControls() {
-  const controls = document.querySelectorAll('.segmented-control');
-
-  controls.forEach(control => {
-    // 检查是否已经初始化过滑块，防止重复添加
-    let glider = control.querySelector('.segment-glider');
-    if (!glider) {
-      glider = document.createElement('div');
-      glider.classList.add('segment-glider');
-      control.prepend(glider);
-    }
-
-    const buttons = control.querySelectorAll('button');
-
-    // 移动滑块到指定按钮
-    const moveGliderTo = (btn) => {
-      if (!btn) return;
-      
-      // 获取相对定位数据
-      const left = btn.offsetLeft;
-      const width = btn.offsetWidth;
-
-      glider.style.width = `${width}px`;
-      glider.style.transform = `translateX(${left}px)`;
-    };
-
-    // 初始化位置
-    // 优先找有 active 类的，否则默认第一个
-    const currentActive = control.querySelector('button.active') || buttons[0];
-    if (currentActive) {
-      currentActive.classList.add('active');
-      // 这里的 setTimeout 确保在 DOM 渲染完成后再计算位置，避免宽度为 0
-      requestAnimationFrame(() => moveGliderTo(currentActive));
-    }
-
-    // 防止重复绑定事件
-    if (control.dataset.segmentedInit === 'true') {
-      return;
-    }
-    control.dataset.segmentedInit = 'true';
-
-    // 绑定点击事件
-    buttons.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        // 视觉切换
-        buttons.forEach(b => b.classList.remove('active'));
-        e.currentTarget.classList.add('active');
-        
-        // 移动滑块
-        moveGliderTo(e.currentTarget);
-      });
-    });
-
-    // 监听窗口调整，修正滑块位置
-    // 使用防抖或简单的 requestAnimationFrame 优化性能
-    window.addEventListener('resize', () => {
-      const activeBtn = control.querySelector('button.active');
-      if (activeBtn) moveGliderTo(activeBtn);
-    });
-  });
-}
-
-// 页面加载完成后立即初始化
-document.addEventListener('DOMContentLoaded', initSegmentedControls);
+/* Segmented Control (分段控制器) 统一逻辑已提取至 /src/components/js/segmented.js */
 
 /* ========== Live2D 模型集成逻辑 ========== */
 (function initLive2D() {

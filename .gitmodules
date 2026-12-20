@@ -1,0 +1,3 @@
+[submodule "src/components"]
+	path = src/components
+	url = https://github.com/SatinAu-Zelynn/SatinAu-Components.git

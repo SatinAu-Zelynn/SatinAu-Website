@@ -405,38 +405,57 @@
   var HTML2CANVAS_JS = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
   var JSYAML_JS = 'https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.1/js-yaml.min.js';
 
+  var SHARED_CSS = [
+    '/src/components/css/tokens.css',
+    '/src/components/css/background.css',
+    '/src/components/css/card.css',
+    '/src/components/css/toast.css',
+    '/src/components/css/modal.css',
+    '/src/components/css/switch.css',
+    '/src/components/css/theme-selector.css',
+    '/src/components/css/button.css',
+    '/src/components/css/segmented.css',
+    '/src/components/css/select.css'
+  ];
+  var SHARED_JS = [
+    '/src/components/js/fonts-loader.js',
+    '/src/components/js/toast.js',
+    '/src/components/js/segmented.js',
+    '/src/components/js/select.js'
+  ];
+
   var MODERN_ASSETS = {
     'index': {
-      styles: ['/src/style.css', VIEWER_CSS],
-      scripts: [VIEWER_JS, '/src/script/common.js', '/src/script/pages/index.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
+      styles: SHARED_CSS.concat(['/src/style.css', VIEWER_CSS]),
+      scripts: [VIEWER_JS].concat(SHARED_JS, ['/src/script/common.js', '/src/script/pages/index.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js'])
     },
     'blog': {
-      styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/blog.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS, HTML2CANVAS_JS]
+      styles: SHARED_CSS.concat(['/src/style.css', VIEWER_CSS]),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/pages/blog.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS, HTML2CANVAS_JS])
     },
     'zelynn': {
-      styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/zelynn.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', VIEWER_JS]
+      styles: SHARED_CSS.concat(['/src/style.css', VIEWER_CSS]),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/pages/zelynn.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', VIEWER_JS])
     },
     'aboutme': {
-      styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/aboutme.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS]
+      styles: SHARED_CSS.concat(['/src/style.css', VIEWER_CSS]),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/pages/aboutme.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS])
     },
     'moments': {
-      styles: ['/src/style.css', VIEWER_CSS],
-      scripts: ['/src/script/common.js', '/src/script/pages/moments.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS]
+      styles: SHARED_CSS.concat(['/src/style.css', VIEWER_CSS]),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/pages/moments.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', MARKED_JS, VIEWER_JS])
     },
     'friendlink': {
-      styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/pages/friendlink.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', JSYAML_JS]
+      styles: SHARED_CSS.concat(['/src/style.css']),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/pages/friendlink.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js', JSYAML_JS])
     },
     'playlist': {
-      styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/pages/playlist.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
+      styles: SHARED_CSS.concat(['/src/style.css']),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/pages/playlist.js', '/src/script/components/comment.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js'])
     },
     '404': {
-      styles: ['/src/style.css'],
-      scripts: ['/src/script/common.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js']
+      styles: SHARED_CSS.concat(['/src/style.css']),
+      scripts: SHARED_JS.concat(['/src/script/common.js', '/src/script/components/GlobalMenu.js', '/src/script/components/GlobalModal.js', '/src/script/components/footer.js', '/src/script/components/navigate.js'])
     }
   };
 

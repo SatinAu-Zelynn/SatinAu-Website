@@ -23,42 +23,11 @@
   let cachedSpringEasing = null;
 
   function buildSpringEasing() {
+    if (window.SatinMenuAnim && typeof window.SatinMenuAnim.buildSpringEasing === 'function') {
+      return window.SatinMenuAnim.buildSpringEasing();
+    }
     if (cachedSpringEasing) return cachedSpringEasing;
-    if (
-      typeof CSS === 'undefined' ||
-      typeof CSS.supports !== 'function' ||
-      !CSS.supports('transition-timing-function', 'linear(0, 1)')
-    ) {
-      cachedSpringEasing = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
-      return cachedSpringEasing;
-    }
-
-    const mass = 1;
-    const stiffness = 320;
-    const damping = 22;
-    const durationSec = 0.42;
-    const omega0 = Math.sqrt(stiffness / mass);
-    const zeta = damping / (2 * Math.sqrt(stiffness * mass));
-    const omegaD = omega0 * Math.sqrt(Math.max(0.0001, 1 - zeta * zeta));
-    const samples = 60;
-    const points = [];
-
-    for (let i = 0; i < samples; i++) {
-      if (i === 0) {
-        points.push('0');
-        continue;
-      }
-      if (i === samples - 1) {
-        points.push('1');
-        continue;
-      }
-      const t = (i / (samples - 1)) * durationSec;
-      const decay = Math.exp(-zeta * omega0 * t);
-      const val = 1 - decay * (Math.cos(omegaD * t) + ((zeta * omega0) / omegaD) * Math.sin(omegaD * t));
-      points.push(val.toFixed(4));
-    }
-
-    cachedSpringEasing = `linear(${points.join(', ')})`;
+    cachedSpringEasing = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
     return cachedSpringEasing;
   }
 
@@ -569,185 +538,19 @@
      * - direction === 'down': 顶部锚定，向下弹性展开
      * - direction === 'up':   底部锚定，向上弹性展开（配合 translateY(targetHeight - rowH -> 0) 与 100% 垂直原点，底边全程锁定不漂移）
      */
-    static animateOpen(el, {
-      rawHeight = null,
-      maxAllowedHeight = null,
-      direction = 'down',
-      originX = null,
-      onSettle = null
-    } = {}) {
-      if (!el) return { anim: null, fadeAnim: null, timer: null, cancel() {} };
-      GlobalMenu.cancelAnimations(el);
-
-      const measuredRaw = Number.isFinite(rawHeight) ? rawHeight : el.scrollHeight;
-      const maxH = Number.isFinite(maxAllowedHeight) ? maxAllowedHeight : Math.max(120, window.innerHeight - 24);
-      const targetHeight = Math.min(measuredRaw, maxH);
-      const expandDir = direction === 'up' || direction === 'center' ? direction : 'down';
-
-      // 使用百分比垂直原点，确保高度动画过程中原点始终锁定在锚点边/中心上
-      const width = el.offsetWidth || 1;
-      const originXStr = Number.isFinite(originX)
-        ? `${Math.max(0, Math.min(100, (originX / width) * 100)).toFixed(2)}%`
-        : (el.dataset.originX || '50%');
-      const originYStr = expandDir === 'up' ? '100%' : (expandDir === 'center' ? '50%' : '0%');
-      el.style.transformOrigin = `${originXStr} ${originYStr}`;
-      el.dataset.expandDir = expandDir;
-      el.dataset.originX = originXStr;
-
-      const settle = () => {
-        if (typeof onSettle === 'function') {
-          onSettle({ rawHeight: measuredRaw, maxAllowedHeight: maxH, targetHeight, direction: el.dataset.expandDir });
-        } else if (measuredRaw > maxH) {
-          el.style.height = `${targetHeight}px`;
-          el.style.overflowY = 'auto';
-        } else {
-          el.style.height = 'auto';
-          el.style.overflowY = '';
-        }
-      };
-
-      if (isMotionDisabled() || typeof el.animate !== 'function') {
-        settle();
-        return { anim: null, fadeAnim: null, timer: null, cancel() {} };
+    static animateOpen(el, options = {}) {
+      if (window.SatinMenuAnim && typeof window.SatinMenuAnim.animateOpen === 'function') {
+        return window.SatinMenuAnim.animateOpen(el, options);
       }
-
-      const rowH = GlobalMenu.measureFirstRowHeight(el, targetHeight);
-      const cs = window.getComputedStyle(el);
-      const isBottomPinned = cs.bottom !== 'auto' && cs.top === 'auto';
-      const isCenterPinned = cs.top !== 'auto' && cs.bottom !== 'auto';
-      let startShiftY = 0;
-      if (expandDir === 'up' && !isBottomPinned) {
-        startShiftY = targetHeight - rowH;
-      } else if (expandDir === 'center' && !isCenterPinned) {
-        startShiftY = (targetHeight - rowH) / 2;
-      }
-
-      el.style.overflowY = 'hidden';
-      el.style.height = `${targetHeight}px`;
-
-      let anim = null;
-      let fadeAnim = null;
-      let timer = null;
-      let settled = false;
-
-      const runSettle = () => {
-        if (settled) return;
-        settled = true;
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
-        settle();
-      };
-
-      try {
-        anim = el.animate(
-          [
-            { transform: `translate3d(0, ${startShiftY}px, 0) scale(0.55)`, height: `${rowH}px` },
-            { transform: 'translate3d(0, 0, 0) scale(1)', height: `${targetHeight}px` }
-          ],
-          {
-            duration: GlobalMenu.OPEN_DURATION,
-            easing: buildSpringEasing(),
-            fill: 'none'
-          }
-        );
-        fadeAnim = el.animate(
-          [
-            { opacity: 0 },
-            { opacity: 1 }
-          ],
-          {
-            duration: GlobalMenu.FADE_DURATION,
-            easing: 'ease-out',
-            fill: 'none'
-          }
-        );
-        anim.onfinish = runSettle;
-        timer = setTimeout(runSettle, GlobalMenu.OPEN_DURATION + 20);
-      } catch (e) {
-        runSettle();
-      }
-
-      return {
-        anim,
-        fadeAnim,
-        timer,
-        cancel() {
-          if (timer) {
-            clearTimeout(timer);
-            timer = null;
-          }
-          if (anim) { try { anim.cancel(); } catch (e) {} }
-          if (fadeAnim) { try { fadeAnim.cancel(); } catch (e) {} }
-        }
-      };
+      return { anim: null, fadeAnim: null, timer: null, cancel() {} };
     }
 
-    static animateClose(el, { onFinish = null, immediate = false } = {}) {
-      if (!el) {
-        if (typeof onFinish === 'function') onFinish();
-        return { anim: null, timer: null, cancel() {} };
+    static animateClose(el, options = {}) {
+      if (window.SatinMenuAnim && typeof window.SatinMenuAnim.animateClose === 'function') {
+        return window.SatinMenuAnim.animateClose(el, options);
       }
-      GlobalMenu.cancelAnimations(el);
-
-      let finished = false;
-      let timer = null;
-      let anim = null;
-
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
-        if (typeof onFinish === 'function') onFinish();
-      };
-
-      if (immediate || isMotionDisabled() || typeof el.animate !== 'function') {
-        finish();
-        return { anim: null, timer: null, cancel() {} };
-      }
-
-      // 保持与展开方向一致的原点
-      const expandDir = el.dataset.expandDir || 'down';
-      const originXStr = el.dataset.originX || '50%';
-      const originYStr = expandDir === 'up' ? '100%' : (expandDir === 'center' ? '50%' : '0%');
-      el.style.transformOrigin = `${originXStr} ${originYStr}`;
-
-      el.style.height = `${el.offsetHeight}px`;
-      el.style.overflowY = 'hidden';
-
-      try {
-        anim = el.animate(
-          [
-            { opacity: 1, filter: 'blur(0px)', transform: 'translate3d(0, 0, 0) scale(1)' },
-            { opacity: 0, filter: 'blur(10px)', transform: 'translate3d(0, 0, 0) scale(0.92)' }
-          ],
-          {
-            duration: GlobalMenu.CLOSE_DURATION,
-            easing: GlobalMenu.CLOSE_EASING,
-            fill: 'forwards'
-          }
-        );
-        anim.onfinish = finish;
-        timer = setTimeout(finish, GlobalMenu.CLOSE_DURATION + 80);
-      } catch (e) {
-        timer = setTimeout(finish, GlobalMenu.CLOSE_DURATION + 20);
-      }
-
-      return {
-        anim,
-        timer,
-        cancel() {
-          if (timer) {
-            clearTimeout(timer);
-            timer = null;
-          }
-          if (anim) { try { anim.cancel(); } catch (e) {} }
-        }
-      };
+      if (options && typeof options.onFinish === 'function') options.onFinish();
+      return { anim: null, timer: null, cancel() {} };
     }
 
     static ensureInstance() {

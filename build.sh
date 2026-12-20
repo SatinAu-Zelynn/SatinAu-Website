@@ -167,17 +167,17 @@ minify_html() {
 }
 
 # 压缩 HTML 文件
-find . -type f -name "*.html" -not -path "*/.*" | while IFS= read -r file; do
+find . -type f -name "*.html" -not -path "*/.*" -not -path "./src/components/*" | while IFS= read -r file; do
     [ -f "$file" ] && minify_html "$file"
 done
 
 # 压缩 CSS 文件 (排除 *.min.css)
-find . -type f -name "*.css" -not -name "*.min.css" -not -path "*/.*" | while IFS= read -r file; do
+find . -type f -name "*.css" -not -name "*.min.css" -not -path "*/.*" -not -path "./src/components/*" | while IFS= read -r file; do
     [ -f "$file" ] && minify_css "$file"
 done
 
 # 压缩 JS 文件 (排除 *.min.js、模板及构建脚本)
-find . -type f -name "*.js" -not -path "*/.*" | while IFS= read -r file; do
+find . -type f -name "*.js" -not -path "*/.*" -not -path "./src/components/*" | while IFS= read -r file; do
     case "$file" in
         *.min.js|*config.template.js|*generate-sitemap.js)
             continue
